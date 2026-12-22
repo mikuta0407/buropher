@@ -1,6 +1,6 @@
 # buro — command line client
 
-`buro` is a small client for the issues of a buropher server. It only uses the Redmine compatible REST API, so it
+`buro` is a small client for the issues and wiki pages of a buropher server. It only uses the Redmine compatible REST API, so it
 also works with Redmine. It is made for coding agents such as Claude Code: short output, names instead of ids, and
 every update is read back, because the API silently ignores changes that the role or the workflow does not allow.
 
@@ -44,5 +44,20 @@ buro start 12
 buro update 12 -s 確認待ち -pr https://github.com/o/r/pull/34 -m "Merged; not tried on real hardware yet"
 buro done 12 -m "Fixed in abc1234; go test ./... passes"
 ```
+
+Wiki pages (Markdown) are read by section, so that long pages do not have to be loaded as a whole:
+
+```sh
+buro wiki list
+buro wiki search ldap signing               # lines that contain every word, in all pages
+buro wiki toc Active_Directory              # headings, sizes and the version
+buro wiki show Active_Directory "DNS"       # only the matching sections
+buro wiki append Active_Directory "DNS" < text.md
+buro wiki put New_page -parent Wiki < page.md
+buro wiki put New_page -base 3 -m "Rewrite" < page.md   # replaces version 3
+```
+
+`put` refuses to overwrite a page without `-base`, and a page that was changed after it was read is not overwritten.
+There are no commands to rename or delete pages.
 
 `buro help` lists all options. Errors go to standard error with exit status 1.

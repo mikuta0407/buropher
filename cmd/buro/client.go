@@ -49,6 +49,9 @@ func isLoopback(host string) bool {
 // errNotFound は 404。
 var errNotFound = errors.New("not found (or not visible to this user)")
 
+// errConflict は 409（Wiki のページが、読んだ後に変更された）。
+var errConflict = errors.New("409 conflict")
+
 func (c *client) do(ctx context.Context, method, path string, q url.Values, in, out any) error {
 	var body io.Reader
 	if in != nil {
@@ -95,6 +98,8 @@ func (c *client) do(ctx context.Context, method, path string, q url.Values, in, 
 		return fmt.Errorf("%s %s: 401 unauthorized: check the API key", method, path)
 	case res.StatusCode == http.StatusNotFound:
 		return fmt.Errorf("%s %s: %w", method, path, errNotFound)
+	case res.StatusCode == http.StatusConflict:
+		return fmt.Errorf("%s %s: %w", method, path, errConflict)
 	}
 	var e struct {
 		Errors []string `json:"errors"`

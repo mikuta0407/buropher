@@ -41,6 +41,13 @@ usage: buro <command> [options]
   start ID             set the status to "in progress" (-m NOTE)
   done ID -m NOTE      close an issue; say what was done and how it was verified
   note ID TEXT         add a note
+  wiki list            list the wiki pages
+  wiki toc PAGE        headings of a page with their sizes, and its version
+  wiki show PAGE [SECTION]    a page, or only the sections whose heading contains SECTION
+  wiki search WORD...         lines of all pages that contain every word
+  wiki append PAGE [SECTION]  add standard input to the end of a page or section (-m COMMENT)
+  wiki put PAGE        create a page from standard input (-parent PAGE, -m COMMENT)
+      -base VERSION    replace the whole page; VERSION is the one you read (see: wiki toc)
   meta                 show the project, trackers, statuses and priorities
   version
 
@@ -75,7 +82,7 @@ type options struct {
 	project, status, tracker, query, desc, note, subject, priority, parent string
 	prs                                                                    multi
 	autoClose, all, json                                                   bool
-	limit, stale, notes                                                    int
+	limit, stale, notes, base                                              int
 }
 
 type app struct {
@@ -87,19 +94,25 @@ type app struct {
 	set map[string]bool // 指定されたオプション
 }
 
-// commands はコマンドごとの使えるオプションと位置引数の数。
+// commands はコマンドごとの使えるオプションと位置引数の数（max が負なら上限なし）。
 var commands = map[string]struct {
-	flags string
-	args  int
+	flags    string
+	min, max int
 }{
-	"list":   {"s t q stale a limit p json", 0},
-	"show":   {"n json", 1},
-	"add":    {"d t s priority parent pr auto-close p", 1},
-	"update": {"s m subject d t priority parent pr auto-close", 1},
-	"start":  {"m", 1},
-	"done":   {"m", 1},
-	"note":   {"", 2},
-	"meta":   {"p", 0},
+	"list":        {"s t q stale a limit p json", 0, 0},
+	"show":        {"n json", 1, 1},
+	"add":         {"d t s priority parent pr auto-close p", 1, 1},
+	"update":      {"s m subject d t priority parent pr auto-close", 1, 1},
+	"start":       {"m", 1, 1},
+	"done":        {"m", 1, 1},
+	"note":        {"", 2, 2},
+	"meta":        {"p", 0, 0},
+	"wiki list":   {"p", 0, 0},
+	"wiki toc":    {"p", 1, 1},
+	"wiki show":   {"p", 1, -1},
+	"wiki search": {"p", 1, -1},
+	"wiki append": {"p m", 1, -1},
+	"wiki put":    {"p m parent base", 1, 1},
 }
 
 func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
@@ -107,7 +120,10 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 		fmt.Fprint(out, usage)
 		return nil
 	}
-	cmd := args[0]
+	cmd, args := args[0], args[1:]
+	if cmd == "wiki" && len(args) > 0 {
+		cmd, args = "wiki "+args[0], args[1:]
+	}
 	if cmd == "version" {
 		fmt.Fprintln(out, "buro", version)
 		return nil
@@ -117,12 +133,12 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 		return fmt.Errorf("unknown command %q (see: buro help)", cmd)
 	}
 	a := &app{in: in, out: out, set: map[string]bool{}}
-	pos, err := a.parse(cmd, spec.flags, args[1:])
+	pos, err := a.parse(cmd, spec.flags, args)
 	if err != nil {
 		return err
 	}
-	if len(pos) != spec.args {
-		return fmt.Errorf("%s takes %d argument(s), got %d %q (quote texts with spaces; see: buro help)", cmd, spec.args, len(pos), pos)
+	if len(pos) < spec.min || spec.max >= 0 && len(pos) > spec.max {
+		return fmt.Errorf("%s: wrong number of arguments: %d %q (quote texts with spaces; see: buro help)", cmd, len(pos), pos)
 	}
 	if a.cfg, err = loadConfig(); err != nil {
 		return err
@@ -134,6 +150,9 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 		if wd, err := os.Getwd(); err == nil {
 			a.o.project = a.cfg.projectFor(wd)
 		}
+	}
+	if sub, ok := strings.CutPrefix(cmd, "wiki "); ok {
+		return a.wiki(ctx, sub, pos)
 	}
 	switch cmd {
 	case "list":
@@ -200,6 +219,8 @@ func (a *app) parse(cmd, flags string, args []string) ([]string, error) {
 			fs.IntVar(&o.limit, f, 50, "")
 		case "stale":
 			fs.IntVar(&o.stale, f, 0, "")
+		case "base":
+			fs.IntVar(&o.base, f, 0, "")
 		case "n":
 			fs.IntVar(&o.notes, f, 5, "")
 		}
