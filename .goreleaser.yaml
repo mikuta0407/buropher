@@ -27,9 +27,27 @@ builds:
     ignore:
       - goos: windows
         goarch: arm64
+  # REST API の CLI（docs/cli.md）
+  - id: buro
+    main: ./cmd/buro
+    binary: buro
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+      - -X main.version={{ .Version }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    ignore:
+      - goos: windows
+        goarch: arm64
 
 archives:
   - id: buropher
+    ids: [buropher]
     formats: [tar.gz]
     format_overrides:
       - goos: windows
@@ -45,6 +63,17 @@ archives:
       - docs/*.md
       - docs/licenses/*.txt
       - packaging/systemd/buropher.service
+  - id: buro
+    ids: [buro]
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "buro_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - NOTICE
+      - docs/cli.md
 
 checksum:
   name_template: checksums.txt
