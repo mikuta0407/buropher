@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"regexp"
 	"strconv"
+	"strings"
 
 	"github.com/mikuta0407/buropher/internal/repository"
 	"github.com/mikuta0407/buropher/internal/textformat/redmine"
@@ -36,6 +37,10 @@ func previewFindProject(c *Req) {
 	id := c.Params().String("issue", "project_id")
 	if id == "" {
 		id = c.Params().String("project_id")
+	}
+	// プロジェクト横断のニュース作成フォームなど、プロジェクトの指定が無ければ設定しない（7.0.3 #44361）
+	if strings.TrimSpace(id) == "" {
+		return
 	}
 	c.FindProject(id)
 }

@@ -283,9 +283,23 @@ func (q *Query) sqlForChainedCustomField(ctx context.Context, field, operator st
 	if def == nil || def.Through == nil {
 		return frag{}, nil
 	}
-	targetKind := "principal"
+	targetKind, targetTable := "principal", "principals"
 	if def.Through.Format().Target == "version" {
-		targetKind = "version"
+		targetKind, targetTable = "version", "versions"
+	}
+	// 経由するフィールドと連鎖先のフィールドの両方について、見えない値は条件の評価に使わない
+	throughVis, err := customfield.VisibilityByProjectCondition(ctx, q.env.Auth, def.Through, "", "")
+	if err != nil {
+		return frag{}, err
+	}
+	targetVis := "1=1"
+	if targetKind == "version" {
+		if targetVis, err = customfield.VisibilityByProjectCondition(ctx, q.env.Auth, def.CustomField, "ct.project_id", ""); err != nil {
+			return frag{}, err
+		}
+	} else if !def.CustomField.Visible && !q.env.User().IsAdmin() {
+		// ユーザーのフィールドにはプロジェクトごとの公開範囲がない
+		targetVis = "1=0"
 	}
 	inner, err := q.sqlForField(ctx, field, operator, value, "custom_values", "value", true)
 	if err != nil {
@@ -293,10 +307,11 @@ func (q *Query) sqlForChainedCustomField(ctx context.Context, field, operator st
 	}
 	return concat(raw(q.impl.queriedTable()+".id "+notIn+"IN (SELECT customized_id FROM custom_values"+
 		" WHERE customized_kind='"+q.impl.customizedKind()+"' AND custom_field_id="+cfID+
+		"  AND ("+throughVis+")"+
 		"  AND CAST(CASE value WHEN '' THEN '0' ELSE value END AS decimal(30,0)) IN ("+
-		"  SELECT customized_id FROM custom_values"+
-		"  WHERE customized_kind='"+targetKind+"' AND custom_field_id="+chainedID+
-		"  AND "), inner, raw("))")), nil
+		"  SELECT ct.id FROM "+targetTable+" ct INNER JOIN custom_values ON custom_values.customized_kind='"+targetKind+"'"+
+		"  AND custom_values.customized_id=ct.id AND custom_values.custom_field_id="+chainedID+
+		"  WHERE ("+targetVis+") AND ("), inner, raw(")))")), nil
 }
 
 // sqlForCustomFieldAttribute は sql_for_custom_field_attribute ("cf_4.due_date" / "cf_4.status")。
@@ -320,6 +335,10 @@ func (q *Query) sqlForCustomFieldAttribute(ctx context.Context, field, operator 
 	if target == "" {
 		return frag{}, fmt.Errorf("query: custom field %d has no target class", def.CustomField.ID)
 	}
+	vis, err := customfield.VisibilityByProjectCondition(ctx, q.env.Auth, def.CustomField, "", "")
+	if err != nil {
+		return frag{}, err
+	}
 	m := reCFAttribute.FindStringSubmatch(field)
 	inner, err := q.sqlForField(ctx, field, operator, value, target, attribute, false)
 	if err != nil {
@@ -327,6 +346,7 @@ func (q *Query) sqlForCustomFieldAttribute(ctx context.Context, field, operator 
 	}
 	return concat(raw(q.impl.queriedTable()+".id "+notIn+"IN (SELECT customized_id FROM custom_values"+
 		" WHERE customized_kind='"+q.impl.customizedKind()+"' AND custom_field_id="+m[1]+
+		"  AND ("+vis+")"+
 		"  AND CAST(CASE value WHEN '' THEN '0' ELSE value END AS decimal(30,0)) IN ("+
 		"  SELECT id FROM "+target+" WHERE "), inner, raw("))")), nil
 }

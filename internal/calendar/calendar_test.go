@@ -65,3 +65,13 @@ func TestWeekNumberAndEvents(t *testing.T) {
 		t.Errorf("css: %q", got)
 	}
 }
+
+// 7.0.3 #44643: バージョンは開始日には出さず、期日にだけ出す。
+func TestVersionsAreShownOnDueDateOnly(t *testing.T) {
+	c := New(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), 1, Month)
+	start, due := time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC), time.Date(2026, 1, 9, 0, 0, 0, 0, time.UTC)
+	c.SetEvents([]*Event{{StartDate: &start, DueDate: &due}, {IsIssue: true, StartDate: &start, DueDate: &due}})
+	if a, b := len(c.EventsOn(start)), len(c.EventsOn(due)); a != 1 || b != 2 {
+		t.Errorf("events on start = %d (want 1), on due = %d (want 2)", a, b)
+	}
+}

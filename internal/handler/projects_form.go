@@ -221,8 +221,8 @@ func (a *App) computeSafe(c *Req, f *projectForm) error {
 			if err != nil {
 				return err
 			}
-			f.safeIsPublic = r != nil && r.HasPermission("select_project_publicity")
-			f.safeModules = r != nil && r.HasPermission("select_project_modules")
+			f.safeIsPublic = r != nil && r.HasPermission("select_project_publicity") && c.User.OAuthScopeAllows("select_project_publicity")
+			f.safeModules = r != nil && r.HasPermission("select_project_modules") && c.User.OAuthScopeAllows("select_project_modules")
 		}
 	} else {
 		f.safeIsPublic = c.AllowedTo(domain.Perm("select_project_publicity"), f.Project)
@@ -246,7 +246,7 @@ func (a *App) computeSafe(c *Req, f *projectForm) error {
 				if err != nil {
 					return err
 				}
-				f.safeInheritMembers = r != nil && r.HasPermission("manage_members")
+				f.safeInheritMembers = r != nil && r.HasPermission("manage_members") && c.User.OAuthScopeAllows("manage_members")
 			}
 		} else {
 			f.safeInheritMembers = c.AllowedTo(domain.Perm("manage_members"), f.Project)

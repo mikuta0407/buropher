@@ -77,15 +77,6 @@ func GanttProjectDates(ctx context.Context, q db.Queryer, p *domain.Project) (st
 	return pick(true, r.S1, r.S2, r.S3), pick(false, r.D1, r.D2, r.D3), nil
 }
 
-// ProjectHasIssuesOrVersions は project.issues.exists? || project.versions.exists?。
-func ProjectHasIssuesOrVersions(ctx context.Context, q db.Queryer, projectID int64) (bool, error) {
-	ok, err := exists(ctx, q, `SELECT 1 FROM issues WHERE project_id = ?`, projectID)
-	if err != nil || ok {
-		return ok, err
-	}
-	return exists(ctx, q, `SELECT 1 FROM versions WHERE project_id = ?`, projectID)
-}
-
 // VersionStartDate は Version#start_date（fixed_issues.minimum('start_date')）。
 func VersionStartDate(ctx context.Context, q db.Queryer, versionID int64) (*time.Time, error) {
 	var d db.NullDate

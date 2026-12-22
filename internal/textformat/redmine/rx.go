@@ -131,19 +131,6 @@ func gsub(re *regexp2.Regexp, s string, f func(m md) string) string {
 	return out
 }
 
-func scan(re *regexp2.Regexp, s string) []md {
-	var res []md
-	m, err := re.FindStringMatch(s)
-	for err == nil && m != nil {
-		res = append(res, md{m})
-		m, err = re.FindNextMatch(m)
-	}
-	if err != nil {
-		panic(textile.ErrMatchTimeout)
-	}
-	return res
-}
-
 // rubyStrip は String#strip（NUL と ASCII 空白を除去）。
 func rubyStrip(s string) string { return strings.Trim(s, "\x00\t\n\v\f\r ") }
 

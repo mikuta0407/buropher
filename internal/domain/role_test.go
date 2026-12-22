@@ -127,8 +127,8 @@ func TestRoleAllowedTo(t *testing.T) {
 		r.AllowedTo(ControllerAction("issues", "destroy"), scope) {
 		t.Error("hash and scope")
 	}
-	// スコープが空なら制限なし (scope.present? が false)
-	if !r.AllowedTo(Perm("delete_issues"), []string{}) {
+	// 空のスコープは何も許可しない（nil はスコープの制限なし）
+	if r.AllowedTo(Perm("delete_issues"), []string{}) || !r.AllowedTo(Perm("delete_issues"), nil) {
 		t.Error("empty scope")
 	}
 }

@@ -581,3 +581,17 @@ func TestApplyFieldRules(t *testing.T) {
 		t.Error("list supports both")
 	}
 }
+
+// 7.0.4 #24821: "mailto:%value%" のように、置換前は完全な URI でないパターンも使える。
+func TestURLPatternWithSafeScheme(t *testing.T) {
+	for p, want := range map[string]bool{
+		"mailto:%value%": true, "MAILTO:%value%@example.net": true, "http://%value%/x": true, "https://x/%m1%?a=b:c": true,
+		"/issues/%value%": true, "%value%": true, "?q=a:%value%": true,
+		"javascript:%value%": false, "JavaScript:alert(1)": false, "data:text/html,%value%": false, "java%id%script:x": false,
+		"http://x/<%value%>": false,
+	} {
+		if got := urlPatternWithSafeScheme(p); got != want {
+			t.Errorf("urlPatternWithSafeScheme(%q) = %v, want %v", p, got, want)
+		}
+	}
+}

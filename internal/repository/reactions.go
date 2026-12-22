@@ -76,6 +76,7 @@ type ReactableTarget struct {
 	ProjectID    int64
 	IssueID      int64
 	PrivateNotes bool
+	AuthorID     int64 // ジャーナルの作成者
 }
 
 // FindReactable は object_type.constantize.find(object_id) の所属を引く（無ければ ErrNotFound）。
@@ -91,9 +92,10 @@ func FindReactable(ctx context.Context, q db.Queryer, kind string, id int64) (*R
 			IssueID      int64 `db:"issue_id"`
 			ProjectID    int64 `db:"project_id"`
 			PrivateNotes bool  `db:"private_notes"`
+			UserID       int64 `db:"user_id"`
 		}
-		err = q.Get(ctx, &row, `SELECT j.issue_id, i.project_id, j.private_notes FROM issue_journals j JOIN issues i ON i.id = j.issue_id WHERE j.id = ?`, id)
-		t.IssueID, t.ProjectID, t.PrivateNotes = row.IssueID, row.ProjectID, row.PrivateNotes
+		err = q.Get(ctx, &row, `SELECT j.issue_id, i.project_id, j.private_notes, j.user_id FROM issue_journals j JOIN issues i ON i.id = j.issue_id WHERE j.id = ?`, id)
+		t.IssueID, t.ProjectID, t.PrivateNotes, t.AuthorID = row.IssueID, row.ProjectID, row.PrivateNotes, row.UserID
 	case "news":
 		err = q.Get(ctx, &t.ProjectID, `SELECT project_id FROM news WHERE id = ?`, id)
 	case "comment":

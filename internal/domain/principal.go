@@ -132,13 +132,13 @@ func (u *User) Anonymous() bool { return !u.Logged() }
 // AuthorizedByOAuth は User#authorized_by_oauth?。
 func (u *User) AuthorizedByOAuth() bool { return u.OAuthScope != nil }
 
-// OAuthScopeAllows は OAuth 認証時にトークンのスコープが権限 perm を含むか (OAuth 認証でない、
-// またはスコープが空なら true。Role#allowed_permissions(scope) と同じく空のスコープは制限しない)。
+// OAuthScopeAllows は OAuth 認証時にトークンのスコープが権限 perm を含むか (OAuth 認証でなければ true。
+// Role#allowed_permissions(scope) と同じく空のスコープは何も許可しない)。
 // Redmine は Role#has_permission? で判定する箇所 (Issue#user_tracker_permission?・ワークフローのロール) で
 // スコープを見ないため、notes だけを許可したトークンでも題名・ステータス等を変更できてしまう。buropher ではそれらの
 // 判定にもスコープを適用する。
 func (u *User) OAuthScopeAllows(perm string) bool {
-	if u == nil || !u.AuthorizedByOAuth() || len(u.OAuthScope) == 0 {
+	if u == nil || !u.AuthorizedByOAuth() {
 		return true
 	}
 	return slices.Contains(u.OAuthScope, perm)

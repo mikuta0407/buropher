@@ -670,6 +670,7 @@ func (a *App) saveUser(c *Req, m *userModel) (bool, error) {
 		m.notification.MailNotification = a.Settings.String("default_notification_option")
 	}
 	before := userSavedSnapshot{newRecord: m.newRecord, admin: m.orig.AdminFlag, status: m.orig.Status, mail: m.mailWas}
+	mailTokensDestroyed := false
 	err := a.DB.WithTx(c.Ctx(), func(tx *db.Tx) error {
 		if m.newRecord {
 			m.Kind = domain.KindUser
@@ -688,8 +689,10 @@ func (a *App) saveUser(c *Req, m *userModel) (bool, error) {
 				return err
 			}
 			if mailChanged {
-				// EmailAddress#destroy_tokens（アドレスが変わったら recovery トークンを削除）
-				if err := repository.DeleteUserTokensByActions(c.Ctx(), tx, m.ID, "recovery"); err != nil {
+				mailTokensDestroyed = true
+				// EmailAddress#destroy_tokens（アドレスが変わったらログインに使えるトークンを削除。
+				// 7.0.3 #44578: 自動ログイン・セッションも無効にする）
+				if err := repository.DeleteUserTokensByActions(c.Ctx(), tx, m.ID, "recovery", "autologin", "session"); err != nil {
 					return err
 				}
 			}
@@ -744,6 +747,9 @@ func (a *App) saveUser(c *Req, m *userModel) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	if mailTokensDestroyed {
+		c.renewOwnSession(m.ID)
+	}
 	// after_save :deliver_security_notification（管理者の追加・削除）と既定アドレスの変更の通知
 	a.notifyUserSaved(c, m.User, before, m.mail)
 	m.newRecord = false
@@ -751,6 +757,17 @@ func (a *App) saveUser(c *Req, m *userModel) (bool, error) {
 	m.mailWas = m.mail
 	m.User.Mail = m.mail
 	return true, nil
+}
+
+// renewOwnSession は renew_session_token（7.0.3 #44578）: 自分のメールアドレスの変更・削除で
+// 全セッションが破棄されたとき、操作中のセッションだけを新しい ID で続ける。API の要求はセッションを使わない。
+func (c *Req) renewOwnSession(userID int64) {
+	if c.User == nil || c.User.ID != userID || httpx.IsAPIRequest(c.R) {
+		return
+	}
+	if s := c.Session(); s != nil {
+		s.Renew()
+	}
 }
 
 // userChanged は principals / user_accounts の属性が変わったか（ActiveRecord の changed?）。

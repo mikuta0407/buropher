@@ -76,20 +76,20 @@ func (r *Role) ConsiderWorkflow() bool {
 }
 
 // AllowedPermissions は Role#allowed_permissions(scope): 付与権限 + public 権限。
-// scope が空でなければ scope との積集合。
+// scope が nil でなければ scope との積集合（空のスコープは何も許可しない）。
 func (r *Role) AllowedPermissions(scope []string) []string {
 	out := slices.Clone(r.Permissions)
 	for _, p := range permission.PublicPermissions() {
 		out = append(out, p.Name)
 	}
-	if len(scope) > 0 {
+	if scope != nil {
 		out = slices.DeleteFunc(out, func(p string) bool { return !slices.Contains(scope, p) })
 	}
 	return out
 }
 
 // AllowedTo は Role#allowed_to?(action, scope)。
-// scope は OAuth スコープ (nil/空なら制限なし)。
+// scope は OAuth スコープ (nil なら制限なし)。
 func (r *Role) AllowedTo(a Action, scope []string) bool {
 	perms := r.AllowedPermissions(scope)
 	if a.IsPermission() {

@@ -194,7 +194,8 @@ func (c *Calendar) SetEvents(events []*Event) {
 			d := DateOnly(*e.DueDate)
 			c.ending[d] = append(c.ending[d], e)
 		}
-		if e.StartDate != nil {
+		// バージョンは期日にだけ出す（7.0.3 #44643）
+		if e.StartDate != nil && e.IsIssue {
 			d := DateOnly(*e.StartDate)
 			c.starting[d] = append(c.starting[d], e)
 		}

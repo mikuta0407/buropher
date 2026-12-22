@@ -81,7 +81,7 @@ func (a *Authorizer) AllowedToCondition(ctx context.Context, perm string, opts C
 		if err != nil {
 			return "", err
 		}
-		if role.AllowedTo(action, nil) {
+		if role.AllowedTo(action, a.user.OAuthScope) {
 			s := "projects.is_public = " + d.BoolLiteral(true)
 			if a.user.ID != 0 {
 				gid, err := a.builtinGroup(ctx)
@@ -100,7 +100,7 @@ func (a *Authorizer) AllowedToCondition(ctx context.Context, perm string, opts C
 		return "", err
 	}
 	for _, rp := range pibr {
-		if rp.Role.AllowedTo(action, nil) && len(rp.ProjectIDs) > 0 {
+		if rp.Role.AllowedTo(action, a.user.OAuthScope) && len(rp.ProjectIDs) > 0 {
 			stmts = append(stmts, stmt{rp.Role, "projects.id IN (" + idList(rp.ProjectIDs) + ")"})
 		}
 	}

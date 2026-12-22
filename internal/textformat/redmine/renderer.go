@@ -150,7 +150,9 @@ type Renderer struct {
 	// Logger はデータ参照エラーの記録先（nil なら slog.Default()）。
 	Logger *slog.Logger
 
-	onlyPath          bool
+	onlyPath bool
+	// hiddenMacros は @hidden_macros（セクションの解析が終わるまで隠すマクロの出力）。
+	hiddenMacros      map[string]string
 	includedWikiPages []int64
 	// includeCount は最上位の 1 回の描画（入れ子の include を含む）で展開した include の数。
 	includeCount   int
@@ -255,12 +257,20 @@ func (r *Renderer) Textilizable(text string, opts Options) (out template.HTML) {
 	st := &pageState{headingAnchors: map[string]int{}}
 	// Redmine 7.0: 添付画像・高解像度画像は整形時のスクラバで処理する（#43745）。
 	// セクション編集リンクはマクロの展開後に付ける（#13723: collapse マクロ内の見出し）
+	if opts.EditSectionLinks != nil {
+		outer := r.hiddenMacros
+		defer func() { r.hiddenMacros = outer }()
+		r.hiddenMacros = map[string]string{}
+	}
 	text = r.parseNonPreBlocks(text, obj, macros, opts, func(txt string) string {
 		txt = r.parseWikiLinks(txt, project, obj, opts)
 		txt = r.parseRedmineLinks(txt, project, obj, opts)
 		return txt
 	})
 	text = r.parseSections(st, text, opts)
+	if opts.EditSectionLinks != nil {
+		text = restoreHiddenMacros(text, r.hiddenMacros)
+	}
 	text = r.parseHeadings(st, text, obj, opts)
 	if len(st.parsedHeadings) > 0 {
 		text = r.replaceTOC(text, st.parsedHeadings)
@@ -509,15 +519,16 @@ func (r *Renderer) parseHeadings(st *pageState, text string, obj *Object, opts O
 		item := rubyStrip(string(rails.StripTags(content)))
 		anchor := sanitizeAnchorName(item)
 		if opts.WikiLinks == "anchor" && obj.isWikiContent() {
-			// ページ名は " < > を含みうる（anchor は name / href 属性にそのまま入るのでエスケープする）
-			anchor = rails.EscapeString(obj.Page.Title) + "_" + anchor
+			anchor = obj.Page.Title + "_" + anchor
 		}
 		st.headingAnchors[anchor]++
 		if idx := st.headingAnchors[anchor]; idx > 1 {
 			anchor = anchor + "-" + strconv.Itoa(idx)
 		}
-		st.parsedHeadings = append(st.parsedHeadings, heading{level, anchor, item})
+		st.parsedHeadings = append(st.parsedHeadings, heading{level, anchor, string(rails.EscapeOnce(item))})
 		lv := strconv.Itoa(level)
+		// ページ名は " < > を含みうる（name / href 属性に入るのでエスケープする）
+		anchor = rails.EscapeString(anchor)
 		return `<a name="` + anchor + `"></a>` + "\n" + `<h` + lv + ` ` + attrs + `>` + content +
 			`<a href="#` + anchor + `" class="wiki-anchor">&para;</a></h` + lv + `>`
 	})
@@ -564,7 +575,7 @@ func (r *Renderer) replaceTOC(text string, headings []heading) string {
 			case started:
 				out.WriteString("</li><li>")
 			}
-			out.WriteString(`<a href="#` + hd.anchor + `">` + hd.item + `</a>`)
+			out.WriteString(`<a href="#` + rails.EscapeString(hd.anchor) + `">` + hd.item + `</a>`)
 			current = hd.level
 			started = true
 		}

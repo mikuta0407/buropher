@@ -650,7 +650,7 @@ func (f *Format) ValidateCustomField(env *Env, cf *CustomField) []FieldError {
 		return f.validateField(env, cf)
 	}
 	pattern := cf.URLPattern()
-	if trimSpace(pattern) != "" && !URIWithSafeScheme(urlPatternWithoutTokens(pattern)) {
+	if trimSpace(pattern) != "" && !urlPatternWithSafeScheme(pattern) {
 		return []FieldError{{"url_pattern", "invalid"}}
 	}
 	return nil

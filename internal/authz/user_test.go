@@ -10,6 +10,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/mikuta0407/buropher/internal/authz"
 	"github.com/mikuta0407/buropher/internal/domain"
 	"github.com/mikuta0407/buropher/internal/repository"
 	"github.com/mikuta0407/buropher/internal/testfixtures"
@@ -192,6 +193,32 @@ func TestAllowedTo(t *testing.T) {
 			if got := e.global(c.u, c.perm); got != c.want {
 				t.Errorf("user %d allowed_to_globally?(%s) = %v, want %v", c.u.ID, c.perm, got, c.want)
 			}
+		}
+	})
+}
+
+// スコープに無い権限では、一覧の条件（AllowedToCondition）やトラッカーの候補も広がらない（7.0.3 #44625 相当）。
+func TestOAuthScopeLimitsConditions(t *testing.T) {
+	withFixtures(t, func(e *env) {
+		for _, tc := range []struct {
+			scope []string
+			want  bool
+		}{{nil, true}, {[]string{"view_issues"}, true}, {[]string{"view_news"}, false}, {[]string{}, false}} {
+			u := e.user(2)
+			u.OAuthScope = tc.scope
+			cond, err := authz.New(e.d, u).AllowedToCondition(e.ctx, "view_issues", authz.ConditionOptions{}, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := cond != "1=0"; got != tc.want {
+				t.Errorf("scope %q: condition %q", tc.scope, cond)
+			}
+		}
+		u := e.user(2)
+		u.OAuthScope = []string{"view_issues"}
+		ids, err := authz.New(e.d, u).AllowedTargetTrackerIDs(e.ctx, e.project(1), 0)
+		if err != nil || len(ids) != 0 {
+			t.Errorf("target trackers without add_issues scope = %v (err=%v)", ids, err)
 		}
 	})
 }

@@ -267,9 +267,9 @@ func (r *receiver) issueAttributesFromKeywords(ctx context.Context, env *issues.
 	set("due_date", r.getKeyword(sym("due_date"), `\d{4}-\d{2}-\d{2}`, nil))
 	set("estimated_hours", r.getKeyword(sym("estimated_hours"), "", nil))
 	set("done_ratio", r.getKeyword(sym("done_ratio"), `(\d|10)?0`, nil))
-	// false.blank? は true なので false は除かれる
-	if b := r.getKeywordBool("is_private"); b != nil && *b {
-		attrs["is_private"] = true
+	// 明示した false も渡す（トラッカーの「デフォルトでプライベート」より優先する。7.0.4 #44768）
+	if b := r.getKeywordBool("is_private"); b != nil {
+		attrs["is_private"] = *b
 	}
 	set("parent_issue_id", r.getKeyword(sym("parent_issue"), "", nil))
 	return attrs, nil

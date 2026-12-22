@@ -199,8 +199,9 @@ func (q *Query) addChainedCustomFieldFilters(ctx context.Context, cf *customfiel
 	default:
 		return nil
 	}
-	// CustomField.where(:is_filter => true, :type => ...) (可視性は見ない。並びは DB 依存なので id 順)
-	chained, err := customfield.Load(ctx, q.env.Q, "custom_fields.is_filter = ? AND custom_fields.owner_kind = ?", true, string(kind))
+	// CustomField.visible.where(:is_filter => true, :type => ...)（見えないフィールドの値を推測できないように。
+	// 並びは DB 依存なので id 順）
+	chained, err := q.visibleFilterCustomFields(ctx, "custom_fields.owner_kind = ?", string(kind))
 	if err != nil {
 		return err
 	}

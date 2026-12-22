@@ -275,8 +275,12 @@ func (e *Env) SafeAssign(ctx context.Context, iss *Issue, params Params, u *doma
 			}
 		}
 	}
-	// フォームに明示的な値が無い新規チケットには、選択中トラッカーの「プライベート」既定値を適用する（Redmine 7.0 #9432）。
-	if _, ok := attrs["is_private"]; !ok && iss.NewRecord() {
+	// 値が一度も指定されていない新規チケットには、選択中トラッカーの「プライベート」既定値を適用する
+	// （Redmine 7.0 #9432。以前の代入で指定された値も優先する: 7.0.4 #44768）。
+	if _, ok := attrs["is_private"]; ok {
+		iss.isPrivateSpecified = true
+	}
+	if !iss.isPrivateSpecified && iss.NewRecord() {
 		t, err := e.TrackerOf(ctx, iss)
 		if err != nil {
 			return err
@@ -291,12 +295,11 @@ func (e *Env) SafeAssign(ctx context.Context, iss *Issue, params Params, u *doma
 	}
 	if a, ok := attrs["assigned_to_id"]; ok {
 		delete(attrs, "assigned_to_id")
-		if a != nil {
-			if ok, err := safeCur("assigned_to_id"); err != nil {
-				return err
-			} else if ok {
-				iss.AssignedToID = castID(a)
-			}
+		// null は担当者を外す（7.0.4 #33744）
+		if ok, err := safeCur("assigned_to_id"); err != nil {
+			return err
+		} else if ok {
+			iss.AssignedToID = castID(a)
 		}
 	}
 

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mikuta0407/buropher/internal/customfield"
 	"github.com/mikuta0407/buropher/internal/db"
 )
 
@@ -387,6 +388,12 @@ func (q *Query) totalSpec(ctx context.Context, c *Column) (agg string, joins []s
 		joins = []string{"INNER JOIN custom_values ON custom_values.customized_kind = '" + q.impl.customizedKind() + "'" +
 			" AND custom_values.customized_id = " + q.impl.queriedTable() + ".id"}
 		where = "custom_values.custom_field_id = " + itoa(cf.ID) + " AND custom_values.value <> ''"
+		// 見えないプロジェクトの値は合計に含めない
+		vis, e := customfield.VisibilityByProjectCondition(ctx, q.env.Auth, cf, "", "")
+		if e != nil {
+			return "", nil, "", nil, e
+		}
+		where += " AND (" + vis + ")"
 		agg = "SUM(CAST(custom_values.value AS decimal(30,3)))"
 		if cf.FieldFormat == "int" {
 			cast = func(f float64) float64 { return math.Trunc(f) }

@@ -340,8 +340,12 @@ func (m *importModel) issueBuildAndSave(ctx context.Context, row csvimport.Row, 
 			}
 		}
 	}
-	if v := m.rowValue(row, "is_private"); v != nil && m.yes(*v) {
-		attrs["is_private"] = "1"
+	if v := m.rowValue(row, "is_private"); v != nil {
+		// 明示した「いいえ」はトラッカーの既定値（デフォルトでプライベート）より優先する（7.0.4 #44768）
+		attrs["is_private"] = "0"
+		if m.yes(*v) {
+			attrs["is_private"] = "1"
+		}
 	}
 	if pv := m.rowValue(row, "parent_issue_id"); pv != nil {
 		parent := *pv

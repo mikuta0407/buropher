@@ -19,7 +19,7 @@ import (
 	"github.com/mikuta0407/buropher/internal/db/dbtest"
 )
 
-// testdata/differential.json.gz は testdata/gen/dump_differential.rb を Redmine 7.0.1 (公式フィクスチャ、
+// testdata/differential.json.gz は testdata/gen/dump_differential.rb を Redmine 7.0.4 (公式フィクスチャ、
 // 時刻固定 2026-01-15 12:00 UTC) で実行して得た正解データ。フィルタ×演算子×値、ソート、グループ、
 // 合計の組み合わせごとの結果 (id の並び・件数・グループ別件数・合計) を持つ。
 

@@ -472,6 +472,10 @@ func (a *App) updateLDAPUserAttrs(ctx context.Context, u *domain.User, info *lda
 				return false, err
 			}
 			if ok {
+				// EmailAddress#destroy_tokens（7.0.3 #44578）
+				if err := repository.DeleteUserTokensByActions(ctx, a.DB, u.ID, "recovery", "autologin", "session"); err != nil {
+					return false, err
+				}
 				changed = true
 				res.logf("%s: email updated to %s", u.Login, info.Mail)
 			}

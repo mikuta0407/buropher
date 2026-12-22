@@ -46,7 +46,7 @@ func (a *Authorizer) AllowedTargetTrackerIDs(ctx context.Context, p *domain.Proj
 	}
 	var allowed []int64
 	for _, r := range roles {
-		if !r.HasPermission("add_issues") {
+		if !r.HasPermission("add_issues") || !a.user.OAuthScopeAllows("add_issues") {
 			continue
 		}
 		if r.PermissionsAllTrackers("add_issues") {

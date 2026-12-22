@@ -230,6 +230,24 @@ func URIWithSafeScheme(u string) bool {
 	return false
 }
 
+// urlPatternWithSafeScheme は url_pattern_with_safe_scheme?。置換前のパターンは完全な URI とは限らないため
+// （例 "mailto:%value%"）、スキームだけを確かめる（7.0.4 #24821）。
+func urlPatternWithSafeScheme(pattern string) bool {
+	u := urlPatternWithoutTokens(pattern)
+	if invalidURIRe.MatchString(u) {
+		return false
+	}
+	scheme, _, ok := strings.Cut(u, ":")
+	if !ok || strings.ContainsAny(scheme, "/?#") {
+		return true // スキームなし（相対 URL）
+	}
+	switch strings.ToLower(scheme) {
+	case "http", "https", "ftp", "mailto":
+		return true
+	}
+	return false
+}
+
 // parseScheme は URI.parse(u).scheme（RFC 3986 に反する文字を含む場合は解析失敗）。
 func parseScheme(u string) (string, bool) {
 	if invalidURIRe.MatchString(u) {

@@ -473,7 +473,7 @@ func (d *Deps) gravatarAvatarTag(r *view.Render, p *Page, u *domain.User, opts *
 	o.Set("srcset", gravatarURL(strings.ToLower(email), o.Clone().Set("size", sz*2))+" 2x")
 	// Redmine は h(src)（html_safe）を image_tag に渡すため & は 1 回だけエスケープされる。
 	// ImageTag は属性値をエスケープするので、ここではエスケープ前の URL を渡す。
-	return r.Rails.ImageTag(src, o.Except("rating", "size", "default", "ssl"))
+	return r.Rails.ImageTag(src, o.Except("rating", "default", "ssl"))
 }
 
 func gravatarURL(email string, o *rails.Hash) string {

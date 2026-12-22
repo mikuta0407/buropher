@@ -110,10 +110,9 @@ type ganttVersion struct {
 	HasFixedIssues   bool
 }
 
-// ganttProjectInfo は Project#start_date / due_date と issues.exists? || versions.exists?。
+// ganttProjectInfo は Project#start_date / due_date。
 type ganttProjectInfo struct {
 	StartDate, DueDate *time.Time
-	HasChildren        bool
 }
 
 // ganttOptions は render の options。
@@ -355,9 +354,6 @@ func (g *ganttChart) load(ctx context.Context) error {
 		g.versionsByProj[p.ID] = vs
 		info := &ganttProjectInfo{}
 		if info.StartDate, info.DueDate, err = repository.GanttProjectDates(ctx, g.a.DB, p); err != nil {
-			return err
-		}
-		if info.HasChildren, err = repository.ProjectHasIssuesOrVersions(ctx, g.a.DB, p.ID); err != nil {
 			return err
 		}
 		g.projectInfo[p.ID] = info
@@ -882,9 +878,8 @@ func (g *ganttChart) htmlSubject(o *ganttOptions, obj any) {
 		objID = "version-" + strconv.FormatInt(x.ID, 10)
 	case *domain.Project:
 		opts.Set("class", "project-name")
-		if info := g.projectInfo[x.ID]; info != nil {
-			hasChildren = info.HasChildren
-		}
+		// 表示されるプロジェクトは配下に該当チケットを持つものだけなので、常に開閉アイコンを付ける（7.0.3 #44694）
+		hasChildren = true
 		objID = "project-" + strconv.FormatInt(x.ID, 10)
 	}
 	opts.Set("data", rails.NewHash(

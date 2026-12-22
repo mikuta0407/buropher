@@ -315,9 +315,12 @@ func (rc *redcloth) pba(textIn *string, element string) string {
 
 // STYLES_RE (redcloth3.rb:514)
 // 真偽判定にしか使わないので、バックトラックしない RE2 (regexp パッケージ) で評価する
-// (所有量指定子 (min-|max-)?+ は後続と排他的なため通常の ? と等価)。
+// (どんな入力でも線形時間)。
 var reStyles = regexp.MustCompile(`(?im)^(color|(min-|max-)?(width|height)|border|background|padding|margin|font|text|float)(-[a-z]+)*:` +
-	reS + `*((` + `[0-9]+%?|[0-9]+px|[0-9]+(\.[0-9]+)?em|#[0-9a-f]+|[a-z]+(?:-[a-z]+)*` + `)` + reS + `*)+$`)
+	reS + `*` + styleValue + `(` + reS + `+` + styleValue + `)*` + reS + `*$`)
+
+// STYLE_VALUE_RE（7.0.4: 任意の単位を受け付け、値は空白で区切る）
+const styleValue = `(?:[0-9]+(?:\.[0-9]+)?(?:%|[a-z]+)?|#[0-9a-f]+|[a-z]+(?:-[a-z]+)*)`
 
 // sanitize_styles (redcloth3.rb:516-522)
 func sanitizeStyles(str string) string {

@@ -39,6 +39,8 @@ type Issue struct {
 	parentIssueSet       bool
 	parentIssue          *Issue
 	invalidParentIssueID string
+	// isPrivateSpecified は safe_attributes= で is_private が指定されたことがあるか（@is_private_specified）。
+	isPrivateSpecified bool
 
 	// カスタムフィールド値。cfv は custom_field_values (遅延計算)、cvRows は DB の custom_values。
 	cfv        []*CustomFieldValue

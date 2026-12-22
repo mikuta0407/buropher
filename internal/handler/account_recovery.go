@@ -88,44 +88,48 @@ func (a *App) AccountLostPassword(c *Req) {
 			a.serverError(c, err)
 			return
 		}
-		if user == nil {
-			// 存在しないメールアドレスでも同じメッセージ（アドレスの収集を防ぐ）
-			// 登録済みの場合と同じくログイン画面へリダイレクトする（応答の違いで登録の有無が分からないように。#44245）
-			c.Flash().SetNotice(c.L("notice_account_lost_email_sent"))
-			c.Redirect("/login")
-			return
-		}
-		if !user.Active() {
-			a.handleInactiveUser(c, user, "/account/lost_password")
-			return
-		}
-		if !a.changePasswordAllowed(c, user) {
-			c.Flash().Now("error", c.L("notice_can_t_change_password"))
-			c.Render("account/lost_password", nil)
-			return
-		}
-		token, err := repository.CreateToken(c.Ctx(), a.DB, user.ID, repository.TokenRecovery)
-		if err != nil {
-			a.serverError(c, err)
-			return
-		}
-		// 送信先は入力されたアドレスと一致するユーザーのアドレス（パラメータそのものは使わない）
-		recipient := user.Mail
-		if addrs, err := repository.UserEmailAddresses(c.Ctx(), a.DB, user.ID, false); err == nil {
-			for _, ad := range addrs {
-				if strings.EqualFold(ad.Address, email) {
-					recipient = ad.Address
-					break
-				}
+		// アカウントの有無・状態（未有効化・ロック中・パスワード変更不可）が応答から分からないよう、
+		// どの場合も同じメッセージでログイン画面へリダイレクトする（#44245 / 7.0.4 #44817）
+		switch {
+		case user == nil:
+		case user.Active() && a.changePasswordAllowed(c, user):
+			if err := a.sendLostPassword(c, user, email); err != nil {
+				a.serverError(c, err)
+				return
+			}
+		case user.Registered() && a.Settings.String("self_registration") == "1":
+			// メールでの有効化を待っているアカウントには有効化のメールを送り直す
+			if err := a.sendActivationMail(c, user); err != nil {
+				a.serverError(c, err)
+				return
 			}
 		}
-		a.deliver("lost_password", a.accountMailer().LostPassword(c.Ctx(), user, recipient,
-			a.settingURL("/account/lost_password?token="+url.QueryEscape(token.Value))))
 		c.Flash().SetNotice(c.L("notice_account_lost_email_sent"))
 		c.Redirect("/login")
 		return
 	}
 	c.Render("account/lost_password", nil)
+}
+
+// sendLostPassword は recovery トークンを作り、パスワード再設定のメールを送る。
+func (a *App) sendLostPassword(c *Req, user *domain.User, email string) error {
+	token, err := repository.CreateToken(c.Ctx(), a.DB, user.ID, repository.TokenRecovery)
+	if err != nil {
+		return err
+	}
+	// 送信先は入力されたアドレスと一致するユーザーのアドレス（パラメータそのものは使わない）
+	recipient := user.Mail
+	if addrs, err := repository.UserEmailAddresses(c.Ctx(), a.DB, user.ID, false); err == nil {
+		for _, ad := range addrs {
+			if strings.EqualFold(ad.Address, email) {
+				recipient = ad.Address
+				break
+			}
+		}
+	}
+	a.deliver("lost_password", a.accountMailer().LostPassword(c.Ctx(), user, recipient,
+		a.settingURL("/account/lost_password?token="+url.QueryEscape(token.Value))))
+	return nil
 }
 
 // passwordRecovery は lost_password のトークンがある場合（パスワード再設定フォーム）。
@@ -171,7 +175,8 @@ func (a *App) passwordRecovery(c *Req, prt string) {
 		p := c.Params()
 		newPw := p.String("new_password")
 		ok := false
-		if user.MustChangePassword {
+		// 有効期限切れによる変更要求も含む（7.0.3 #44673）
+		if a.mustChangePassword(user) {
 			ok, _ = a.checkPassword(c, user, newPw)
 		}
 		if ok {
@@ -348,15 +353,23 @@ func (a *App) registerByEmailActivation(c *Req, m *userModel) bool {
 	return true
 }
 
-// sendActivationEmail は register トークンを作り Mailer.deliver_register を呼んで、ログイン画面へリダイレクトする。
-func (a *App) sendActivationEmail(c *Req, u *domain.User, mail string) {
+// sendActivationMail は register トークンを作り Mailer.deliver_register を呼ぶ。
+func (a *App) sendActivationMail(c *Req, u *domain.User) error {
 	token, err := repository.CreateToken(c.Ctx(), a.DB, u.ID, repository.TokenRegister)
 	if err != nil {
+		return err
+	}
+	a.deliver("register", a.accountMailer().Register(c.Ctx(), u, a.settingURL("/account/activate?token="+url.QueryEscape(token.Value))))
+	return nil
+}
+
+// sendActivationEmail は register トークンを作り Mailer.deliver_register を呼んで、ログイン画面へリダイレクトする。
+func (a *App) sendActivationEmail(c *Req, u *domain.User, mail string) {
+	u.Mail = mail
+	if err := a.sendActivationMail(c, u); err != nil {
 		a.serverError(c, err)
 		return
 	}
-	u.Mail = mail
-	a.deliver("register", a.accountMailer().Register(c.Ctx(), u, a.settingURL("/account/activate?token="+url.QueryEscape(token.Value))))
 	c.Flash().SetNotice(c.L("notice_account_register_done", map[string]any{"email": html.EscapeString(mail)}))
 	c.Redirect("/login")
 }

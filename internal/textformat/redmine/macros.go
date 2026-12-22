@@ -35,7 +35,9 @@ type Macro struct {
 	RawArgs bool
 	// AcceptsBlock はブロック付きで呼べる（Ruby のブロック引数が 3 つ）。
 	AcceptsBlock bool
-	Func         MacroFunc
+	// Sections は :sections => true（出力の見出しがページのセクションで、編集リンクを付ける）。
+	Sections bool
+	Func     MacroFunc
 }
 
 // MacroContext はマクロ呼び出しの文脈。
@@ -116,16 +118,52 @@ func (r *Renderer) injectMacros(text string, obj *Object, macros map[int]string,
 				if esc {
 					return h(all)
 				}
-				if out, ok := r.execMacro(name, obj, args, rubyStrip(block), hasBlock, opts); ok {
-					return safeOrEscape(out)
-				}
-				return h(all)
+				return r.hideMacroOutput(name, func() string {
+					if out, ok := r.execMacro(name, obj, args, rubyStrip(block), hasBlock, opts); ok {
+						return safeOrEscape(out)
+					}
+					return h(all)
+				})
 			}
 		}
 		if ok {
 			return h(orig)
 		}
 		return h(all)
+	})
+}
+
+var reHiddenMacro = regexp.MustCompile("\x00[0-9a-f]+\x00")
+
+// hideMacroOutput は hide_macro_output（7.0.3 #44623）: セクション編集リンクを付けるまでの間、マクロの出力を
+// 目印に置き換えておく。include で取り込んだ別ページの見出しは、このページのセクションではないため。
+// 出力の見出しがページのセクションになるマクロ（collapse。Macro.Sections）は置き換えない。
+func (r *Renderer) hideMacroOutput(name string, exec func() string) string {
+	hidden := r.hiddenMacros
+	if hidden == nil {
+		return exec()
+	}
+	if m := findMacro(name); m != nil && m.Sections {
+		return exec()
+	}
+	// 出力全体を隠すので、入れ子のマクロを個別に隠す必要はない
+	r.hiddenMacros = nil
+	defer func() { r.hiddenMacros = hidden }()
+	// 目印は乱数にする（本文に書いて、隠した出力を別の場所に差し込めないように）
+	b := make([]byte, 16)
+	_, _ = rand.Read(b)
+	placeholder := "\x00" + hex.EncodeToString(b) + "\x00"
+	hidden[placeholder] = exec()
+	return placeholder
+}
+
+// restoreHiddenMacros は restore_hidden_macros（目印を元の出力に戻す）。
+func restoreHiddenMacros(text string, outputs map[string]string) string {
+	return reHiddenMacro.ReplaceAllStringFunc(text, func(p string) string {
+		if out, ok := outputs[p]; ok {
+			return out
+		}
+		return p
 	})
 }
 
@@ -140,26 +178,28 @@ func safeOrEscape(v any) string {
 }
 
 var (
-	reMacroArgSplit = rx(`[` + spIn + `]*,[` + spIn + `]*(?=(?:[^"]*"[^"]*")*[^"]*$)`)
+	reMacroArgComma = regexp.MustCompile(`[` + spIn + `]*,[` + spIn + `]*`)
 	reMacroArgQuote = rx(`^"(.*)"$`)
 )
 
-// splitMacroArgs は exec_macro の引数分割（ダブルクォート内のカンマでは分割しない）。
+// splitMacroArgs は split_macro_args（ダブルクォート内のカンマでは分割しない）。
+// カンマの後ろにあるダブルクォートの数が偶数ならクォートの外とみなす。長い引数でも線形時間で終わるよう 1 回だけ走査する。
 func splitMacroArgs(args string) []string {
 	if args == "" {
 		return []string{}
 	}
+	quotesAfter := strings.Count(args, `"`)
 	var parts []string
-	prev := 0
-	runes := []rune(args)
-	for _, m := range scan(reMacroArgSplit, args) {
-		if m.m.Length == 0 {
-			continue
+	start, prev := 0, 0
+	for _, m := range reMacroArgComma.FindAllStringIndex(args, -1) {
+		quotesAfter -= strings.Count(args[prev:m[0]], `"`)
+		prev = m[1]
+		if quotesAfter%2 == 0 {
+			parts = append(parts, args[start:m[0]])
+			start = m[1]
 		}
-		parts = append(parts, string(runes[prev:m.m.Index]))
-		prev = m.m.Index + m.m.Length
 	}
-	parts = append(parts, string(runes[prev:]))
+	parts = append(parts, args[start:])
 	for len(parts) > 0 && parts[len(parts)-1] == "" {
 		parts = parts[:len(parts)-1]
 	}
@@ -413,7 +453,7 @@ func init() {
 		"{{include(projectname:Foo)}} -- to include a page of a specific project wiki", Func: macroInclude})
 	RegisterMacro(&Macro{Name: "collapse", Desc: "Inserts of collapsed block of text. Examples:\n\n" +
 		"{{collapse\nThis is a block of text that is collapsed by default.\nIt can be expanded by clicking a link.\n}}\n\n" +
-		"{{collapse(View details...)\nWith custom link text.\n}}", AcceptsBlock: true, Func: macroCollapse})
+		"{{collapse(View details...)\nWith custom link text.\n}}", AcceptsBlock: true, Sections: true, Func: macroCollapse})
 	RegisterMacro(&Macro{Name: "thumbnail", Desc: "Displays a clickable thumbnail of an attached image.\n" +
 		"Default size is 200 pixels. Examples:\n\n" +
 		"{{thumbnail(image.png)}}\n" +

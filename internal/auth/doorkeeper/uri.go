@@ -243,7 +243,7 @@ func IsOOB(s string) bool { return s == OOB || s == OOBAuto }
 // forcesSSL は Redmine の force_ssl_in_redirect_uri（ループバック等以外は https 必須）。
 func forcesSSL(u *URI) bool {
 	switch u.HostString() {
-	case "localhost", "127.0.0.1", "web", "localohst:8080":
+	case "localhost", "127.0.0.1", "::1", "[::1]":
 		if u.Host != nil {
 			return false
 		}

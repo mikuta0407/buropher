@@ -1,4 +1,4 @@
-# Redmine 7.0.1 (公式フィクスチャ投入済み DB) でクエリのフィルタ・演算子・値・ソート・グループ・合計の
+# Redmine 7.0.4 (公式フィクスチャ投入済み DB) でクエリのフィルタ・演算子・値・ソート・グループ・合計の
 # 組み合わせを評価し、結果 (チケット等の id の並び・件数・グループ別件数・合計) を JSON (gzip) に書き出す。
 #
 #   internal/query/testdata/gen/runner.sh <DB のコピー> internal/query/testdata/gen/dump_differential.rb <出力 .json.gz>

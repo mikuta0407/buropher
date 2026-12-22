@@ -88,7 +88,8 @@ func (a *App) reactableVisible(c *Req, kind string, t *repository.ReactableTarge
 			return false
 		}
 		if kind == "journal" && t.PrivateNotes {
-			return c.AllowedTo(domain.Perm("view_private_notes"), p)
+			// Journal#visible?（7.0.4 #44814）: 自分の非公開注記は権限が無くても見える
+			return (c.User.Logged() && t.AuthorID == c.User.ID) || c.AllowedTo(domain.Perm("view_private_notes"), p)
 		}
 		return true
 	case "news", "comment":

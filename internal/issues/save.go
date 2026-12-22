@@ -672,28 +672,27 @@ func (e *Env) createParentIssueJournal(ctx context.Context, r *commitRecord, st 
 	return nil
 }
 
-// addAutoWatcher は add_auto_watcher (作成者を自動ウォッチャーにする)。
+// addAutoWatcher は add_auto_watcher（作成者と担当者を自動ウォッチャーにする。担当者は 7.0.3 #44680）。
 func (e *Env) addAutoWatcher(ctx context.Context, iss *Issue) error {
 	a, err := e.UserByID(ctx, iss.AuthorID)
-	if err != nil || a == nil || !a.Active() {
-		return err
-	}
-	p, err := e.ProjectOf(ctx, iss)
 	if err != nil {
 		return err
 	}
-	if ok, err := e.allowedTo(ctx, a, "add_issue_watchers", p); err != nil || !ok {
+	if a != nil && a.Kind == domain.KindUser {
+		if err := e.autoWatchIfEnabled(ctx, iss, a, "issue_created"); err != nil {
+			return err
+		}
+	}
+	if iss.AssignedToID == nil {
+		return nil
+	}
+	if a, err = e.UserByID(ctx, *iss.AssignedToID); err != nil {
 		return err
 	}
-	aw, err := e.autoWatchOn(ctx, a.ID)
-	if err != nil || !slices.Contains(aw, "issue_created") {
-		return err
+	if a != nil && a.Kind == domain.KindUser {
+		return e.autoWatchIfEnabled(ctx, iss, a, "issue_assigned_to_me")
 	}
-	ids, err := e.WatcherIDs(ctx, iss)
-	if err != nil || containsID(ids, a.ID) {
-		return err
-	}
-	return e.AddWatcher(ctx, iss, a.ID)
+	return nil
 }
 
 // translator はメッセージの翻訳 (e.Translate。未設定ならキーと変数を連結して返す)。

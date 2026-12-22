@@ -208,13 +208,14 @@ func (a *App) EmailAddressesDestroy(c *Req) {
 		if err := repository.DestroyEmailAddress(c.Ctx(), tx, addr.ID); err != nil {
 			return err
 		}
-		// EmailAddress#destroy_tokens
-		return repository.DeleteUserTokensByActions(c.Ctx(), tx, u.ID, "recovery")
+		// EmailAddress#destroy_tokens（7.0.3 #44578: 自動ログイン・セッションも無効にする）
+		return repository.DeleteUserTokensByActions(c.Ctx(), tx, u.ID, "recovery", "autologin", "session")
 	})
 	if err != nil {
 		a.serverError(c, err)
 		return
 	}
+	c.renewOwnSession(u.ID)
 	// after_destroy_commit :deliver_security_notification_destroy
 	a.Notify.EmailAddressRemoved(c.Ctx(), u, c.User, c.remoteIP(), addr.Address)
 	if httpx.Format(c.R) == "js" {
