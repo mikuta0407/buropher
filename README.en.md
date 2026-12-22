@@ -2,11 +2,11 @@
 
 [日本語](README.md) | English
 
-Buropher is a re-implementation of [Redmine](https://www.redmine.org/) 7.0.2 in Go: a
+Buropher is a re-implementation of [Redmine](https://www.redmine.org/) 7.0.4 in Go: a
 Redmine-compatible project management and issue tracking web application that runs as a single
 binary (`buropher`).
 
-- Looks and behaves like Redmine 7.0.2: same screens, standard features and REST API
+- Looks and behaves like Redmine 7.0.4: same screens, standard features and REST API
 - Its own database schema (SQLite / PostgreSQL); existing Redmine instances migrate via export → import
 - Extras: improved LDAP authentication, OIDC SSO (Microsoft Entra ID and others), Discord DM notifications
 - Redmine plugins are not supported
@@ -44,7 +44,7 @@ Tagged releases attach binaries for Linux, macOS and Windows to
 - [Configuration](docs/configuration.md) — config keys, environment variables, relevant settings
   (example: [config.example.toml](config.example.toml))
 - [Migrating from Redmine](docs/migration-from-redmine.md) — export / import / verify, cutover checklist
-- [Compatibility](docs/compatibility.md) — what matches Redmine 7.0.2, features added in Redmine 7.0 and known deviations
+- [Compatibility](docs/compatibility.md) — what matches Redmine 7.0.4, features added in Redmine 7.0 and known deviations
 - [Development](docs/development.md) — architecture, package map, compat harness, upstream sync, releases
 - Extensions: [OIDC SSO / Entra ID](docs/sso-entra-id.md), [LDAP](docs/ldap.md), [Discord DM notifications](docs/discord.md), [PDF](docs/pdf.md)
 - [Performance](docs/performance.md)
@@ -52,7 +52,7 @@ Tagged releases attach binaries for Linux, macOS and Windows to
 
 ## Syncing upstream assets
 
-`web/assets` and `web/locales/redmine` are taken from Redmine 7.0.2 (the synced version is recorded in
+`web/assets` and `web/locales/redmine` are taken from Redmine 7.0.4 (the synced version is recorded in
 `web/UPSTREAM_VERSION`). License texts of the bundled libraries, icons and fonts are copied from
 Redmine's `doc/licenses` to `docs/licenses/`.
 

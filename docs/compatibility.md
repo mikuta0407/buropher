@@ -1,9 +1,9 @@
-# Compatibility with Redmine 7.0.2
+# Compatibility with Redmine 7.0.4
 
-buropher aims to be a drop-in replacement for Redmine 7.0.2 for users, administrators and API
+buropher aims to be a drop-in replacement for Redmine 7.0.4 for users, administrators and API
 clients (it was first ported from Redmine 6.1.2 and has since followed the 7.0 release).
 Compatibility is checked by a differential test harness that sends the same requests to a
-real Redmine 7.0.2 (loaded with Redmine's own test fixtures) and to buropher and compares the
+real Redmine 7.0.4 (loaded with Redmine's own test fixtures) and to buropher and compares the
 normalized HTML/JSON/XML responses ([development.md](development.md#compatibility-harness)).
 Every accepted difference is listed with a reason in
 [`testdata/compat/allowlist.yml`](../testdata/compat/allowlist.yml).
@@ -32,7 +32,7 @@ buropher implements the new features of Redmine 7.0, with the same pages and set
 - **Webhooks**: enabled in *Administration > Settings > Integrations*; users with the *Use
   webhooks* permission manage their hooks (URL, secret, events, projects) in *My account >
   Webhooks*. Administrators see the hooks of all users in *Administration > Webhooks* (Redmine
-  7.0.2) and can edit, deactivate or delete them even while webhooks are disabled. Targets can be
+  7.0.4) and can edit, deactivate or delete them even while webhooks are disabled. Targets can be
   restricted with `[webhook] blocklist` (Redmine's `webhook_blocklist`); see
   [configuration.md](configuration.md#webhook) and the deviations below.
 - **Office document preview**: `.docx`/`.odt` (and `.xlsx`/`.pptx` with Pandoc 3.8.3+)
@@ -66,7 +66,7 @@ buropher implements the new features of Redmine 7.0, with the same pages and set
 | Office preview | Needs an external Pandoc, like Redmine; without it Office attachments show "No preview available". Conversions run with `--sandbox` and a concurrency limit ([configuration.md](configuration.md#preview)). |
 | HTML serialization (Textile/CommonMark output) | Like Redmine 7.0, formatted text is serialized as HTML5, but `<` and `>` inside attribute values are escaped as `&lt;` / `&gt;` (current WHATWG serialization rule; Nokogiri keeps them raw). Rendered output differs only for such attribute values. |
 | Webhooks | Requests send `User-Agent: Buropher` (Redmine: `Redmine`) and an extra `X-Buropher-Signature-256` header with the same value as `X-Redmine-Signature-256`. The target validator is stricter than Redmine's: the whole multicast ranges (`224.0.0.0/4`, `ff00::/8`), `0.0.0.0/8` and `255.255.255.255` are rejected, numeric host forms such as `2130706433` or `127.1` and IPv4 addresses embedded in IPv6 (IPv4-compatible, NAT64 `64:ff9b::/96`, 6to4 `2002::/16`) are checked as IPv4, and deliveries go only to the validated addresses (no proxy, no redirects). |
-| Security fixes from later releases | None at present: buropher follows Redmine 7.0.2, which contains the fixes buropher had applied ahead of its release (#44468, #44467, #44429, #44560, #44476, #44559). When a later Redmine release fixes a security issue before buropher follows it, the fix is listed here and any patched upstream assets are recorded in `tools/upstream-patches/` (see NOTICE). |
+| Security fixes | buropher follows the behaviour of Redmine 7.0.4, but security issues are handled on their own terms: every upstream security fix is checked against the Go implementation and, where the same problem exists, fixed independently, so details can differ from Redmine (usually stricter; e.g. moving a topic to a forum of another project needs *Edit messages* there). When a later Redmine release fixes a security issue before buropher follows it, any patched upstream assets are recorded in `tools/upstream-patches/` (see NOTICE). |
 | Sort order on PostgreSQL | Like Redmine itself, text sorting (e.g. project or user names) follows the database collation, so ordering on PostgreSQL can differ from SQLite (byte order). Project tree order is stored and is the same on both. |
 | Ordering ties | Lists sorted only by timestamp (e.g. journals) use the ID as a tie-breaker, which may differ from the database-dependent order in Redmine when timestamps are equal. |
 | Wiki history | Redmine's `wiki_contents` and `wiki_content_versions` are merged into one history table. If they disagree for the same version (only seen in test fixtures), the current content wins. |
@@ -75,7 +75,7 @@ buropher implements the new features of Redmine 7.0, with the same pages and set
 | Deployment | Sub-path deployment is supported with `server.relative_url_root` (Redmine's `RAILS_RELATIVE_URL_ROOT`); see [configuration.md](configuration.md#sub-path-deployment). |
 | Rake tasks | Replaced by subcommands: `buropher reminders` (`redmine:send_reminders`), `buropher mail receive` (`redmine:email:receive_*`), `buropher jobs run`, and built-in schedulers for reminders, mail polling, LDAP sync and `fetch_changesets`. Other rake tasks (e.g. attachment digest updates, plugin tasks) have no equivalent. |
 | Sessions | Login sessions are not migrated from Redmine; users log in again once. |
-| OAuth2 token scopes | Issue field edits and workflow transitions also respect the token scope. In Redmine, a token with only *Add notes* can still change the subject, status and other fields, because those checks ignore the scope. In buropher, such a token can only add notes; changing fields needs `edit_issues` / `add_issues` (or `admin`) in the scope. |
+| OAuth2 token scopes | Issue field edits and workflow transitions also respect the token scope. In Redmine, a token with only *Add notes* can still change the subject, status and other fields, because those checks ignore the scope. In buropher, such a token can only add notes; changing fields needs `edit_issues` / `add_issues` (or `admin`) in the scope. A token without any scope grants no permissions. |
 
 ## Extensions (not in Redmine)
 
@@ -104,7 +104,7 @@ Renamed (user-visible):
   test e-mail text, mail handler page title, static error pages (`web/public/*.html`,
   rewritten by `tools/sync-upstream.sh`), the default administrator created by
   `buropher init` ("Buropher Admin"), Administration > Information (version, "Based on
-  Redmine 7.0.2", license and source link), `buropher version` / usage text.
+  Redmine 7.0.4", license and source link), `buropher version` / usage text.
 - Translations: Redmine's `web/locales/redmine/*.yml` files stay unmodified; at load time
   `internal/i18n` replaces the product name "Redmine" with "Buropher" in translation
   *values* of those files (never in keys, URLs such as `redmine.org`, identifiers such as
@@ -139,4 +139,4 @@ passing without per-case allowlisting.
 | | Supported |
 |---|---|
 | buropher database | SQLite, PostgreSQL |
-| Migration source | Redmine 6.1.0 – 6.1.5 or 7.0.0 – 7.0.2 on MySQL/MariaDB, PostgreSQL, SQLite or SQL Server |
+| Migration source | Redmine 6.1.0 – 6.1.7 or 7.0.0 – 7.0.4 on MySQL/MariaDB, PostgreSQL, SQLite or SQL Server |
