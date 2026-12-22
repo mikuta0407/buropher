@@ -49,7 +49,7 @@ dualTest('relations: add via XHR form (valid, invalid, precedes with delay), del
   await page.goto('/issues/7');
   s.takeRequests();
   await s.noteText('relations initially', '#relations');
-  await page.click('#relations a:text-is("Add")');
+  await page.locator('#relations a', { hasText: /^Add/ }).first().click();
   s.note('form visible', await s.visible('#new-relation-form'));
   s.note('focus', await page.evaluate(() => document.activeElement?.id));
 

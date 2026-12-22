@@ -38,7 +38,7 @@ dualTest('project settings: members modal (search, add), edit roles inline, remo
   await s.noteTexts('roles column', 'table.members tbody tr td.roles span');
 
   // Remove with confirm (data-remote delete).
-  await page.locator('table.members tbody tr').last().locator('a.icon-del').click();
+  await page.locator('table.members tbody tr').last().locator('a.icon-link-break').click();
   await s.ajaxIdle();
   s.noteRequests('remove');
   await s.noteTexts('members after remove', 'table.members tbody tr td.name');

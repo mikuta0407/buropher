@@ -169,8 +169,8 @@ dualTest('admin: group users modal, role permission toggles, project archive wit
   await s.ajaxIdle();
   s.noteRequests('add users');
   s.note('group users after add', await s.texts('#tab-content-users table.users td.name'));
-  await page.locator('#tab-content-users table.users tr').last().locator('a.icon-del').click();
-  await s.ajaxIdle();
+  // Redmine 7.0: a.icon-link-break (no longer an XHR)
+  await s.nav(() => page.locator('#tab-content-users table.users tr').last().locator('a.icon-link-break').click());
   s.noteRequests('remove user');
   s.note('group users after remove', await s.texts('#tab-content-users table.users td.name'));
 

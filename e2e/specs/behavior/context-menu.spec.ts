@@ -53,6 +53,8 @@ dualTest('issues list context menu: delete with confirm (dismissed and accepted)
   await page.click('#context-menu a.icon-del');
   s.noteURL('after dismissed confirm');
   s.noteRequests('dismissed');
+  // Since 7.0.4 the menu is kept inside the window and may cover the row: close it before reopening.
+  await page.click('#content h2');
   await page.click('#issue-5 td.id', { button: 'right' });
   await page.waitForSelector('#context-menu ul', { state: 'visible' });
   await s.ajaxIdle();
