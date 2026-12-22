@@ -5,7 +5,7 @@
 {{if not current_project}}
   <p>
     <label>{{l "field_project"}} <span class="required">*</span></label>
-    {{select_tag "project_id" (project_tree_options_for_select (assigns).FormProject nil) (hash "required" true)}}
+    {{select_tag "project_id" (project_tree_options_for_select (assigns).FormProject nil) (hash "required" true "data" (hash "preview_param" true))}}
     {{hidden_field_tag "cross_project" 1 (hash "id" nil)}}
   </p>
 {{end}}

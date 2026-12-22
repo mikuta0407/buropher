@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 SRC=${1:-_reference/redmine}
 GEMS=${2:-_reference/vendor_bundle7/ruby/3.3.0/gems}
 
-LOCK=${LOCK:-_reference/redmine702-migrated/Gemfile.lock}
+LOCK=${LOCK:-_reference/redmine704-migrated/Gemfile.lock}
 
 sync() { rm -rf "$2"; mkdir -p "$(dirname "$2")"; cp -a "$1" "$2"; }
 # gemdir は gem のディレクトリを返す（GEMS に複数版があるときは LOCK の版、なければ最新版）。
