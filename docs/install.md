@@ -40,7 +40,10 @@ cp config.example.toml config.toml        # optional; edit as needed
 language given by `-lang`; skip with `-no-default-data`) and creates the administrator. Without
 `-admin-password` (or `BUROPHER_ADMIN_PASSWORD`) a random password is generated and printed.
 
-`-setup FILE` replaces parts of the default data (`-` reads standard input). All keys are optional:
+#### Custom initial configuration (`-setup`)
+
+`init -setup FILE` creates the initial configuration that is described in a JSON file (`-` reads standard input). It
+saves setting up statuses, trackers, custom fields and roles by hand in *Administration* on a new server.
 
 ```json
 {
@@ -52,9 +55,21 @@ language given by `-lang`; skip with `-no-default-data`) and creates the adminis
 }
 ```
 
-`statuses` and `trackers` replace the default ones, and all roles may then make every status transition. `roles` are
-added to the default roles and may make every transition. Custom fields (`string`, `text`, `link`, `int`, `float`,
-`date`, `bool`) apply to all trackers and projects. Everything can be changed later in *Administration*.
+All keys are optional. What happens for each of them:
+
+| Key | Effect |
+|---|---|
+| `statuses`, `trackers` | **Replace** the default ones. If either is given, the default workflow is not created; instead all roles, including the default ones, may make every status transition. The first status is the default for new issues unless a tracker has `default_status`. |
+| `roles` | **Added** to the default roles (Manager, Developer, Reporter), which are created as usual. The new roles may make every status transition. |
+| `issue_custom_fields` | Created for all trackers and all projects. Formats: `string`, `text`, `link`, `int`, `float`, `date`, `bool`. |
+| `settings` | Application settings (the names used by `buropher setting`) are set to these values. |
+
+Priorities, activities, document categories, default queries, the administrator and everything not in the file are the
+same as without `-setup`. No projects or other users are created.
+
+It works only on an empty database, like `init` itself: an existing server is never changed. If the file has an error
+(unknown key, setting or permission, duplicate name), nothing is created. Everything can be changed later in
+*Administration*.
 
 ### Command reference
 

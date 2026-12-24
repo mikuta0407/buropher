@@ -45,11 +45,14 @@ Tagged releases attach binaries for Linux, macOS and Windows to
   (example: [config.example.toml](config.example.toml))
 - [Migrating from Redmine](docs/migration-from-redmine.md) — export / import / verify, cutover checklist
 - [Compatibility](docs/compatibility.md) — what matches Redmine 7.0.4, features added in Redmine 7.0 and known deviations
-- [Command line client](docs/cli.md) — `buro`, a separate client for coding agents (issues and wiki)
 - [Development](docs/development.md) — architecture, package map, compat harness, upstream sync, releases
 - Extensions: [OIDC SSO / Entra ID](docs/sso-entra-id.md), [LDAP](docs/ldap.md), [Discord DM notifications](docs/discord.md), [PDF](docs/pdf.md)
 - [Performance](docs/performance.md)
 - Internals (Japanese): [schema](docs/schema.md), [export format](docs/export-format.md), [import rules](docs/import.md)
+
+## Related projects
+
+- [buro](https://github.com/mikuta0407/buro) — a command line client for coding agents (a separate program that uses the REST API)
 
 ## Syncing upstream assets
 

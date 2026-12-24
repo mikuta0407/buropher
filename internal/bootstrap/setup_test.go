@@ -5,7 +5,6 @@ package bootstrap
 
 import (
 	"context"
-	"os"
 	"strings"
 	"testing"
 
@@ -27,10 +26,13 @@ func countRows(t *testing.T, d *db.DB, want map[string]int) {
 }
 
 func TestInitSetup(t *testing.T) {
-	b, err := os.ReadFile("../../contrib/ai-tasks/setup.ja.json")
-	if err != nil {
-		t.Fatal(err)
-	}
+	b := []byte(`{
+		"settings": {"login_required": "1", "default_projects_modules": ["issue_tracking", "wiki"]},
+		"statuses": [{"name": "Open"}, {"name": "Waiting"}, {"name": "Done", "closed": true}],
+		"trackers": [{"name": "Task", "default_status": "Waiting", "roadmap": true}, {"name": "Bug"}],
+		"issue_custom_fields": [{"name": "Reference", "format": "text", "filter": true}, {"name": "Checked", "format": "bool"}],
+		"roles": [{"name": "Guest", "issues_visibility": "all", "permissions": ["view_issues", "add_issues"]}]
+	}`)
 	dbtest.ForEachDialect(t, func(t *testing.T, d *db.DB) {
 		s, err := ParseSetup(b)
 		if err != nil {
@@ -39,13 +41,14 @@ func TestInitSetup(t *testing.T) {
 		if err := Init(context.Background(), d, Options{Language: "ja", AdminPassword: "secret123", Setup: s}); err != nil {
 			t.Fatal(err)
 		}
-		// 4 ロール × 2 トラッカー ×（6×5 の遷移 + 新規作成時の 6）
+		// 4 ロール × 2 トラッカー ×（3×2 の遷移 + 新規作成時の 3）
 		countRows(t, d, map[string]int{
-			"issue_statuses": 6, "trackers": 2, "roles": 6, "workflow_transitions": 4 * 2 * 36,
+			"issue_statuses": 3, "trackers": 2, "roles": 6, "workflow_transitions": 4 * 2 * 9,
 			"custom_fields WHERE is_for_all": 2, "custom_fields_trackers": 2 * 2, "issue_priorities": 5,
-			"issue_statuses WHERE name = '中止' AND is_closed AND position = 6":         1,
-			"settings WHERE name = 'login_required'":                                  1,
-			"role_permissions p JOIN roles r ON r.id = p.role_id WHERE r.name = 'AI'": 13,
+			"issue_statuses WHERE name = 'Done' AND is_closed AND position = 3":                                           1,
+			"trackers t JOIN issue_statuses s ON s.id = t.default_status_id WHERE t.name = 'Task' AND s.name = 'Waiting'": 1,
+			"settings WHERE name = 'login_required'":                                                                      1,
+			"role_permissions p JOIN roles r ON r.id = p.role_id WHERE r.name = 'Guest'":                                  2,
 		})
 	})
 }
