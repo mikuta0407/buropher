@@ -14,15 +14,8 @@ import (
 
 // jumpBox は render_project_jump_box が使う一覧（projects_for_jump_box と
 // Redmine::ProjectJumpBox#bookmarked_projects / recently_used_projects）を読み込む。
-// 匿名ユーザー・DB 未設定・エラー時は空。1 回の描画で何度呼んでも読み込みは 1 度だけ。
+// 匿名ユーザー・DB 未設定・エラー時は空。
 func (p *Page) jumpBox() *JumpBox {
-	if p.jumpBoxCache == nil {
-		p.jumpBoxCache = p.loadJumpBox()
-	}
-	return p.jumpBoxCache
-}
-
-func (p *Page) loadJumpBox() *JumpBox {
 	jb := &JumpBox{}
 	a := p.authorizer()
 	if !p.logged() || p.DB == nil || a == nil {

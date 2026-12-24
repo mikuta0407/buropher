@@ -121,8 +121,7 @@ func TestWelcomeWithFixtures(t *testing.T) {
 		}
 		// ブックマーク [eCookbook, Private child]（ツリー表示）・所属プロジェクト [Private child]・
 		// 非公開プロジェクトのニュースを含む最新ニュース
-		// 追加の欄（buropher 拡張）を除けば参照と一致する
-		compareGolden(t, "welcome_admin_fixtures.html", normalizeFixture(homeBookmarksRe.ReplaceAllString(body, ""), ts.URL))
+		compareGolden(t, "welcome_admin_fixtures.html", normalizeFixture(body, ts.URL))
 	})
 
 	t.Run("jsmith", func(t *testing.T) {
@@ -142,72 +141,6 @@ func TestWelcomeWithFixtures(t *testing.T) {
 			t.Error("private news not shown to member")
 		}
 	})
-}
-
-var homeBookmarksRe = regexp.MustCompile(`(?s)\n *<div class="box buropher-extra" id="bookmarked-projects">.*?<!-- /buropher-extra -->`)
-
-// TestWelcomeBookmarks はホームのブックマーク（buropher 拡張）が、階層順で、見えるものだけ出ることを確認する。
-func TestWelcomeBookmarks(t *testing.T) {
-	ts, d := newFixtureServer(t)
-	links := func(c *http.Client) string {
-		t.Helper()
-		res, body := get(t, c, ts.URL+"/")
-		if res.StatusCode != http.StatusOK {
-			t.Fatalf("status %d", res.StatusCode)
-		}
-		block := homeBookmarksRe.FindString(body)
-		i := strings.Index(block, "<ul")
-		if i < 0 {
-			return ""
-		}
-		return strings.ReplaceAll(strings.TrimSpace(strings.TrimSuffix(block[i:], "</div><!-- /buropher-extra -->")), "\n", "")
-	}
-	li := func(class, id, name string) string {
-		return "<li class='" + class + "'><div class='" + class + `'><a href="/projects/` + id + `">` + name + "</a></div>"
-	}
-	want := "<ul class='projects root'>" + li("root", "ecookbook", "eCookbook") +
-		"<ul class='projects '>" + li("child", "private-child", "Private child of eCookbook") + "</li></ul></li></ul>"
-	if got := links(login(t, ts, "admin", "admin")); got != want {
-		t.Errorf("admin:\n got %s\nwant %s", got, want)
-	}
-	if got := links(newClient(t)); got != "" {
-		t.Errorf("anonymous: %s", got)
-	}
-
-	// 付けると出て、外すと消える
-	jsmith := login(t, ts, "jsmith", "jsmith")
-	if got := links(jsmith); got != "" {
-		t.Errorf("jsmith without bookmarks: %s", got)
-	}
-	for _, m := range []string{http.MethodPost, http.MethodDelete} {
-		if res, _ := projSubmit(t, jsmith, ts, m, "/projects/onlinestore/bookmark", nil, true); res.StatusCode != http.StatusOK {
-			t.Fatalf("%s bookmark: %d", m, res.StatusCode)
-		}
-		want := ""
-		if m == http.MethodPost {
-			want = "<ul class='projects root'>" + li("root", "onlinestore", "OnlineStore") + "</li></ul>"
-		}
-		if got := links(jsmith); got != want {
-			t.Errorf("jsmith after %s:\n got %s\nwant %s", m, got, want)
-		}
-	}
-
-	// メンバーでない非公開プロジェクト（2）とアーカイブしたもの（4）は、ブックマークが残っていても出さない。名前はエスケープする。
-	for _, q := range []string{
-		`INSERT INTO user_project_bookmarks (user_id, project_id) VALUES (3, 2)`,
-		`INSERT INTO user_project_bookmarks (user_id, project_id) VALUES (3, 3)`,
-		`INSERT INTO user_project_bookmarks (user_id, project_id) VALUES (3, 4)`,
-		`UPDATE projects SET status = 9 WHERE id = 4`,
-		`UPDATE projects SET name = '<b>&' WHERE id = 3`,
-	} {
-		if _, err := d.Exec(t.Context(), q); err != nil {
-			t.Fatal(err)
-		}
-	}
-	want = "<ul class='projects root'>" + li("root", "subproject1", "&lt;b&gt;&amp;") + "</li></ul>"
-	if got := links(login(t, ts, "dlopper", "foo")); got != want {
-		t.Errorf("dlopper:\n got %s\nwant %s", got, want)
-	}
 }
 
 // extract は s のうち start から最初の end までを返す（失敗時の表示用）。

@@ -103,14 +103,6 @@ entries:
     reason: "buropher 拡張: 認証方式の一覧に「新しい OpenID Connect プロバイダ」のリンク（class buropher-extra）を追加している"
     lines:
       - '^\s*<a class="icon icon-add buropher-extra" href="/auth_sources/new\?type=AuthSourceOidc">New OpenID Connect provider</a>$'
-  - case: "smoke/root__admin"
-    reason: "buropher 拡張: ホームにブックマークしたプロジェクトの欄（class buropher-extra）を追加している。ブックマークが無ければ出さない"
-    lines:
-      - '^\s*<div class="box buropher-extra" id="bookmarked-projects">$'
-      - '^\s*</?(h3|svg|ul|li|div)( aria-hidden="true")?( class="(icon icon-bookmarked-project|s18 icon-svg|projects|projects root|root|child)")?>$'
-      - '^\s*<use href="/assets/icons-DIGEST\.svg#icon--bookmarked"></use>$'
-      - '^\s*<span class="icon-label">Bookmarks</span>$'
-      - '^\s*<a href="/projects/(ecookbook">eCookbook|private-child">Private child of eCookbook)</a>$'
   - case: "scm_git/*"
     reason: "D-15: buropher は Git のみ対応のため、リポジトリのフォームの SCM の選択肢は空欄と Git だけ（Subversion / Mercurial / CVS / Bazaar を出さない）"
     lines:

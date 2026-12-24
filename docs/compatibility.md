@@ -84,8 +84,6 @@ buropher implements the new features of Redmine 7.0, with the same pages and set
 - **Single sign-on** with OpenID Connect, including a Microsoft Entra ID preset and group
   synchronisation ([sso-entra-id.md](sso-entra-id.md)).
 - **Discord DM notifications** in addition to e-mail ([discord.md](discord.md)).
-- **Bookmarked projects on the home page**: users with bookmarks see them there, in the project tree
-  order. Without bookmarks the page is the same as Redmine's.
 - Built-in background job queue and schedulers (no cron needed).
 - Single static binary, SQLite by default, PostgreSQL supported.
 

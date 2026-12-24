@@ -5,11 +5,7 @@
   <div class="wiki">
     {{textilizable (setting "welcome_text")}}
   </div>
-  {{call_hook "view_welcome_index_left"}}{{/* buropher 拡張: ブックマークしたプロジェクト。無ければ何も出さない */}}{{with render_bookmarked_projects}}
-  <div class="box buropher-extra" id="bookmarked-projects">
-  <h3 class="icon icon-bookmarked-project">{{sprite_icon "bookmarked" (l "label_optgroup_bookmarks")}}</h3>
-    {{.}}
-  </div><!-- /buropher-extra -->{{end}}
+  {{call_hook "view_welcome_index_left"}}
 </div>
 
 <div class="splitcontentright">
