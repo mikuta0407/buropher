@@ -2,7 +2,7 @@
 // Copyright (C) 2026 mikuta0407 and Buropher contributors
 
 // Command buro is a small command line client for the issues of a Buropher (or Redmine) server,
-// made for coding agents: compact output, names instead of ids, and updates that are verified.
+// with compact output, names instead of ids, and updates that are verified.
 package main
 
 import (
@@ -49,6 +49,8 @@ usage: buro <command> [options]
   wiki put PAGE        create a page from standard input (-parent PAGE, -m COMMENT)
       -base VERSION    replace the whole page; VERSION is the one you read (see: wiki toc)
   meta                 show the project, trackers, statuses and priorities
+  skill install        write the Claude Code skill to ~/.claude/skills/buro (-dir DIR, -force)
+  skill show           print it
   version
 
 Common options: -p PROJECT, -json (list and show).
@@ -83,6 +85,8 @@ type options struct {
 	prs                                                                    multi
 	autoClose, all, json                                                   bool
 	limit, stale, notes, base                                              int
+	dir                                                                    string
+	force                                                                  bool
 }
 
 type app struct {
@@ -99,20 +103,22 @@ var commands = map[string]struct {
 	flags    string
 	min, max int
 }{
-	"list":        {"s t q stale a limit p json", 0, 0},
-	"show":        {"n json", 1, 1},
-	"add":         {"d t s priority parent pr auto-close p", 1, 1},
-	"update":      {"s m subject d t priority parent pr auto-close", 1, 1},
-	"start":       {"m", 1, 1},
-	"done":        {"m", 1, 1},
-	"note":        {"", 2, 2},
-	"meta":        {"p", 0, 0},
-	"wiki list":   {"p", 0, 0},
-	"wiki toc":    {"p", 1, 1},
-	"wiki show":   {"p", 1, -1},
-	"wiki search": {"p", 1, -1},
-	"wiki append": {"p m", 1, -1},
-	"wiki put":    {"p m parent base", 1, 1},
+	"list":          {"s t q stale a limit p json", 0, 0},
+	"show":          {"n json", 1, 1},
+	"add":           {"d t s priority parent pr auto-close p", 1, 1},
+	"update":        {"s m subject d t priority parent pr auto-close", 1, 1},
+	"start":         {"m", 1, 1},
+	"done":          {"m", 1, 1},
+	"note":          {"", 2, 2},
+	"meta":          {"p", 0, 0},
+	"wiki list":     {"p", 0, 0},
+	"wiki toc":      {"p", 1, 1},
+	"wiki show":     {"p", 1, -1},
+	"wiki search":   {"p", 1, -1},
+	"wiki append":   {"p m", 1, -1},
+	"wiki put":      {"p m parent base", 1, 1},
+	"skill show":    {"", 0, 0},
+	"skill install": {"dir force", 0, 0},
 }
 
 func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
@@ -121,8 +127,8 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 		return nil
 	}
 	cmd, args := args[0], args[1:]
-	if cmd == "wiki" && len(args) > 0 {
-		cmd, args = "wiki "+args[0], args[1:]
+	if (cmd == "wiki" || cmd == "skill") && len(args) > 0 {
+		cmd, args = cmd+" "+args[0], args[1:]
 	}
 	if cmd == "version" {
 		fmt.Fprintln(out, "buro", version)
@@ -139,6 +145,9 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 	}
 	if len(pos) < spec.min || spec.max >= 0 && len(pos) > spec.max {
 		return fmt.Errorf("%s: wrong number of arguments: %d %q (quote texts with spaces; see: buro help)", cmd, len(pos), pos)
+	}
+	if sub, ok := strings.CutPrefix(cmd, "skill "); ok {
+		return skill(sub, a.o.dir, a.o.force, out)
 	}
 	if a.cfg, err = loadConfig(); err != nil {
 		return err
@@ -219,6 +228,10 @@ func (a *app) parse(cmd, flags string, args []string) ([]string, error) {
 			fs.IntVar(&o.limit, f, 50, "")
 		case "stale":
 			fs.IntVar(&o.stale, f, 0, "")
+		case "dir":
+			fs.StringVar(&o.dir, f, "", "")
+		case "force":
+			fs.BoolVar(&o.force, f, false, "")
 		case "base":
 			fs.IntVar(&o.base, f, 0, "")
 		case "n":

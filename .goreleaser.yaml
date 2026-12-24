@@ -74,6 +74,7 @@ archives:
       - LICENSE
       - NOTICE
       - docs/cli.md
+      - contrib/ai-tasks/*
 
 checksum:
   name_template: checksums.txt
