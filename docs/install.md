@@ -40,6 +40,22 @@ cp config.example.toml config.toml        # optional; edit as needed
 language given by `-lang`; skip with `-no-default-data`) and creates the administrator. Without
 `-admin-password` (or `BUROPHER_ADMIN_PASSWORD`) a random password is generated and printed.
 
+`-setup FILE` replaces parts of the default data (`-` reads standard input). All keys are optional:
+
+```json
+{
+  "settings": { "login_required": "1", "default_projects_modules": ["issue_tracking", "wiki"] },
+  "statuses": [ { "name": "Open" }, { "name": "Done", "closed": true } ],
+  "trackers": [ { "name": "Task", "default_status": "Open", "roadmap": true } ],
+  "issue_custom_fields": [ { "name": "Reference", "description": "", "format": "text", "filter": true, "searchable": true } ],
+  "roles": [ { "name": "Guest", "issues_visibility": "default", "permissions": ["view_issues", "add_issues"] } ]
+}
+```
+
+`statuses` and `trackers` replace the default ones, and all roles may then make every status transition. `roles` are
+added to the default roles and may make every transition. Custom fields (`string`, `text`, `link`, `int`, `float`,
+`date`, `bool`) apply to all trackers and projects. Everything can be changed later in *Administration*.
+
 ### Command reference
 
 | Command | Purpose |

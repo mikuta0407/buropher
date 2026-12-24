@@ -1,0 +1,40 @@
+{
+  "settings": {
+    "rest_api_enabled": "1",
+    "login_required": "1",
+    "self_registration": "0",
+    "default_projects_public": "0",
+    "default_projects_modules": ["issue_tracking", "wiki"],
+    "default_language": "ja",
+    "parent_issue_priority": "independent",
+    "parent_issue_dates": "independent",
+    "parent_issue_done_ratio": "independent"
+  },
+  "statuses": [
+    { "name": "未着手" },
+    { "name": "作業中" },
+    { "name": "待ち" },
+    { "name": "確認待ち" },
+    { "name": "完了", "closed": true },
+    { "name": "中止", "closed": true }
+  ],
+  "trackers": [
+    { "name": "タスク", "roadmap": true },
+    { "name": "バグ" }
+  ],
+  "issue_custom_fields": [
+    { "name": "PR", "description": "関連する PR の URL（1 行に 1 つ）", "format": "text", "filter": true, "searchable": true },
+    { "name": "マージで完了", "description": "PR がすべてマージされたら、確認なしで完了にしてよい", "format": "bool", "filter": true }
+  ],
+  "roles": [
+    {
+      "name": "AI",
+      "issues_visibility": "all",
+      "permissions": [
+        "view_issues", "add_issues", "edit_issues", "add_issue_notes", "view_private_notes",
+        "manage_issue_relations", "manage_subtasks", "manage_categories", "save_queries",
+        "view_wiki_pages", "view_wiki_edits", "edit_wiki_pages", "view_files"
+      ]
+    }
+  ]
+}

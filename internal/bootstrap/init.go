@@ -33,6 +33,8 @@ type Options struct {
 	SkipDefaultData bool
 	// SkipWorkflow は既定ワークフローを作らない。
 	SkipWorkflow bool
+	// Setup があれば、既定データの一部を差し替える。
+	Setup *Setup
 }
 
 // ErrAlreadyInitialized は既に初期化済み。
@@ -105,7 +107,17 @@ func Init(ctx context.Context, d *db.DB, opt Options) error {
 		if opt.SkipDefaultData {
 			return nil
 		}
-		return loadDefaultData(ctx, tx, defaultdata.Build(l, !opt.SkipWorkflow), roleIDs)
+		plan := defaultdata.Build(l, !opt.SkipWorkflow)
+		if opt.Setup == nil {
+			return loadDefaultData(ctx, tx, plan, roleIDs)
+		}
+		if err := opt.Setup.apply(plan); err != nil {
+			return err
+		}
+		if err := loadDefaultData(ctx, tx, plan, roleIDs); err != nil {
+			return err
+		}
+		return opt.Setup.load(ctx, tx)
 	})
 }
 

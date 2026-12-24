@@ -221,9 +221,32 @@ func initCmd(args []string) error {
 	// 環境変数のパスワードをフラグの既定値にすると -h の使い方に表示されるため、解析後に補う
 	pw := fs.String("admin-password", "", "administrator password (default: $BUROPHER_ADMIN_PASSWORD; random if empty)")
 	noData := fs.Bool("no-default-data", false, "do not load default roles/trackers/statuses")
+	setupPath := fs.String("setup", "", "JSON file that replaces parts of the default data (\"-\": standard input; see docs/install.md)")
 	fs.Parse(args)
 	if *pw == "" {
 		*pw = os.Getenv("BUROPHER_ADMIN_PASSWORD")
+	}
+	var setup *bootstrap.Setup
+	if *setupPath != "" {
+		if *noData {
+			return fmt.Errorf("-setup and -no-default-data cannot be used together")
+		}
+		in := os.Stdin
+		if *setupPath != "-" {
+			f, err := os.Open(*setupPath)
+			if err != nil {
+				return err
+			}
+			defer f.Close()
+			in = f
+		}
+		b, err := io.ReadAll(in)
+		if err != nil {
+			return err
+		}
+		if setup, err = bootstrap.ParseSetup(b); err != nil {
+			return err
+		}
 	}
 	cfg, err := config.Load(*cfgPath)
 	if err != nil {
@@ -243,7 +266,7 @@ func initCmd(args []string) error {
 		*pw = rand.Text()[:16]
 	}
 	if err := bootstrap.Init(ctx, d, bootstrap.Options{
-		Language: *lang, AdminLogin: *login, AdminPassword: *pw, AdminEmail: *email, SkipDefaultData: *noData,
+		Language: *lang, AdminLogin: *login, AdminPassword: *pw, AdminEmail: *email, SkipDefaultData: *noData, Setup: setup,
 	}); err != nil {
 		return err
 	}
