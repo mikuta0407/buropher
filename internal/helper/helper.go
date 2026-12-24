@@ -118,6 +118,7 @@ type Page struct {
 	theme        *assets.Theme
 	themeSet     bool
 	leaf         map[int64]bool
+	jumpBoxCache *JumpBox
 	// contextMenuIncluded は @context_menu_included（context_menu ヘルパー）。
 	contextMenuIncluded bool
 }

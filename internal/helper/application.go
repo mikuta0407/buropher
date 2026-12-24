@@ -100,6 +100,7 @@ func (d *Deps) RequestFuncs(r *view.Render) ttemplate.FuncMap {
 		"default_search_project_scope": func() any { return defaultSearchProjectScope(pg(), pg().Project) },
 		"accesskey":                    func(name string) any { return pg().accesskey(name) },
 		"render_project_jump_box":      func() html { return d.renderProjectJumpBox(pg()) },
+		"render_bookmarked_projects":   func() html { return renderBookmarkedProjects(pg()) },
 		"page_header_title":            func() html { return pageHeaderTitle(pg()) },
 		"sidebar_content":              func() bool { return r.HasContentFor("sidebar") },
 		// view_layouts_base_sidebar_hook_response（プラグイン非対応のため空）
@@ -727,6 +728,18 @@ func ProjectTree(projects []JumpProject, fn func(p JumpProject, level int)) {
 		fn(pr, len(ancestors))
 		ancestors = append(ancestors, pr)
 	}
+}
+
+// renderBookmarkedProjects はホーム画面のブックマークの一覧（buropher 独自。ジャンプボックスと同じ階層順）。
+// ブックマークが無ければ空。
+func renderBookmarkedProjects(p *Page) html {
+	var list []NestedProject
+	ProjectTree(p.jumpBox().Bookmarked, func(b JumpProject, _ int) {
+		list = append(list, NestedProject{Project: &domain.Project{ID: b.ID, Name: b.Name, Identifier: b.Identifier}, Lft: b.Lft, Rgt: b.Rgt})
+	})
+	return RenderProjectNestedLists(list, func(pr *domain.Project) html {
+		return rails.LinkTo(pr.Name, "/projects/"+pr.Identifier, nil)
+	})
 }
 
 // jumpQuery は :jump => item のクエリ（item が nil（current_menu_item が nil）なら付けない）。
