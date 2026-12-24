@@ -2,7 +2,7 @@
 // Copyright (C) 2026 mikuta0407 and Buropher contributors
 
 // Command buro is a small command line client for the issues of a Buropher (or Redmine) server,
-// with compact output, names instead of ids, and updates that are verified.
+// made for coding agents: compact output, names instead of ids, and updates that are verified.
 package main
 
 import (
@@ -25,7 +25,7 @@ import (
 // version は -ldflags -X main.version で埋め込む。
 var version = "dev"
 
-const usage = `buro - issue client for Buropher / Redmine
+const usage = `buro - issue and wiki client for coding agents (Buropher / Redmine)
 
 usage: buro <command> [options]
 

@@ -1,19 +1,26 @@
 # buro — command line client
 
-`buro` is a small client for the issues and wiki pages of a buropher server. It only uses the Redmine compatible REST API, so it
-also works with Redmine. It has short output and uses names instead of ids, and every update is read back, because the API silently ignores changes that the role or the workflow does not allow.
+`buro` is a command line client for coding agents such as Claude Code: they keep their tasks, progress notes and findings
+in the issues and wiki pages of a server. It has short output, uses names instead of ids, and reads every update back,
+because the API silently ignores changes that the role or the workflow does not allow.
+
+It is a separate program from the `buropher` server. It only uses the Redmine compatible REST API, so it also works
+with Redmine, and the server does not need it.
+
+`buro skill install` writes the instructions for Claude Code (Japanese) to `~/.claude/skills/buro`. A complete example,
+from the server to the agent's instructions, is in [contrib/ai-tasks](../contrib/ai-tasks/README.md) (Japanese).
 
 ## Setup
 
 1. Enable the REST API in *Administration > Settings > API*.
-2. Create a user for it (preferably not an administrator) and add it to the projects with a suitable role.
+2. Create a user for the agent (not an administrator) and add it to the projects with a suitable role.
 3. Install `buro` (`buro_*` archives of the releases, or `go build ./cmd/buro`) and create
    `~/.config/buro/config.json` with mode 600:
 
 ```json
 {
   "url": "https://buropher.example.com",
-  "api_key": "API key of the user",
+  "api_key": "API key of the agent's user",
   "projects": { "~/projects/foo": "foo" }
 }
 ```
@@ -59,7 +66,4 @@ buro wiki put New_page -base 3 -m "Rewrite" < page.md   # replaces version 3
 `put` refuses to overwrite a page without `-base`, and a page that was changed after it was read is not overwritten.
 There are no commands to rename or delete pages.
 
-`buro help` lists all options.
-
-`buro skill install` writes instructions for Claude Code (Japanese) to `~/.claude/skills/buro`. How to set up a server
-for the tasks of coding agents is described in [contrib/ai-tasks](../contrib/ai-tasks/README.md) (Japanese). Errors go to standard error with exit status 1.
+`buro help` lists all options. Errors go to standard error with exit status 1.

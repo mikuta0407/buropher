@@ -20,7 +20,7 @@ Buropher is a Redmine-compatible project management web application written in G
   (example: [config.example.toml](config.example.toml))
 - [Migrating from Redmine](docs/migration-from-redmine.md) — export / import / verify, cutover checklist
 - [Compatibility](docs/compatibility.md) — what matches Redmine 7.0.4, features added in Redmine 7.0 and known deviations
-- [Command line client](docs/cli.md) — `buro`, a client for issues and wiki pages
+- [Command line client](docs/cli.md) — `buro`, a separate client for coding agents (issues and wiki)
 - [Development](docs/development.md) — architecture, package map, compat harness, upstream sync, releases
 - Extensions: [OIDC SSO / Entra ID](docs/sso-entra-id.md), [LDAP](docs/ldap.md), [Discord DM notifications](docs/discord.md), [PDF](docs/pdf.md)
 - [Performance](docs/performance.md)
