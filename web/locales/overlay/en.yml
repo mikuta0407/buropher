@@ -2,7 +2,18 @@
 # Redmine のキーと衝突しないよう、原則として buropher 名前空間の下に置く。
 # en/ja 以外の言語は en にフォールバックする。
 en:
+  project_module_kanban: "Board"
   buropher:
+    kanban:
+      label_more: "%{count} more in the issue list"
+      label_move: "Move to another status"
+      text_empty: "No issues"
+      text_no_columns: "No status matches the filters."
+      text_no_transition: "You cannot change the status of this issue."
+      error_moved: "Someone else has changed the status of this issue. Reload the board."
+      error_not_allowed: "This issue cannot be moved to %{status}."
+      error_failed: "The status could not be changed. Reload the board and try again."
+      notice_moved: "#%{id} moved to %{status}"
     ldap:
       label_connection: "Connection (buropher)"
       field_directory_type: "Directory type"

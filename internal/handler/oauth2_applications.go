@@ -257,7 +257,8 @@ type oauthScopeGroup struct {
 // oauthScopeGroups は Redmine::AccessControl.permissions.group_by(&:project_module) をキー順に並べたもの。
 func oauthScopeGroups(c *Req) []oauthScopeGroup {
 	var out []oauthScopeGroup
-	for _, g := range groupPermissions(c, permission.All()) {
+	perms := slices.DeleteFunc(slices.Clone(permission.All()), func(p *permission.Permission) bool { return p.Extension })
+	for _, g := range groupPermissions(c, perms) {
 		out = append(out, oauthScopeGroup{Label: g.Label, Permissions: g.Permissions})
 	}
 	return out

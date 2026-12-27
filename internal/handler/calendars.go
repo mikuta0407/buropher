@@ -283,7 +283,11 @@ func (a *App) CalendarsShow(c *Req) {
 			return
 		}
 	}
-	sidebar, err := a.renderSidebarIssueQueries(c, q, env)
+	sidebarBase := "/issues/calendar"
+	if c.Project != nil {
+		sidebarBase = "/projects/" + c.Project.Identifier + "/issues/calendar"
+	}
+	sidebar, err := a.renderSidebarIssueQueries(c, q, env, sidebarBase)
 	if err != nil {
 		a.serverError(c, err)
 		return
@@ -380,9 +384,10 @@ func selectYearHTML(year int) rails.HTML {
 	return rails.HTML(b.String())
 }
 
-// renderSidebarIssueQueries は render_sidebar_queries(IssueQuery, @project)（calendars#show のリンク）。
+// renderSidebarIssueQueries は render_sidebar_queries(IssueQuery, @project)（calendars#show とボードのリンク）。
+// clearBase は選択を外すリンクの URL。
 // TODO(query): issues/_sidebar の実装と共通化する。
-func (a *App) renderSidebarIssueQueries(c *Req, current *query.Query, env *query.Env) (rails.HTML, error) {
+func (a *App) renderSidebarIssueQueries(c *Req, current *query.Query, env *query.Env, clearBase string) (rails.HTML, error) {
 	ctx := c.Ctx()
 	queries, err := query.ListVisible(ctx, c.Authz(), query.KindIssue, c.Project, c.Project == nil)
 	if err != nil {
@@ -393,10 +398,6 @@ func (a *App) renderSidebarIssueQueries(c *Req, current *query.Query, env *query
 		return "", err
 	}
 	path := strings.TrimSuffix(c.R.URL.Path, ".html")
-	clearBase := "/issues/calendar"
-	if c.Project != nil {
-		clearBase = "/projects/" + c.Project.Identifier + "/issues/calendar"
-	}
 	links := func(title string, qs []query.SavedQuery) rails.HTML {
 		if len(qs) == 0 {
 			return ""

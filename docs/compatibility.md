@@ -83,6 +83,9 @@ buropher implements the new features of Redmine 7.0, with the same pages and set
   synchronisation and periodic account sync ([ldap.md](ldap.md)).
 - **Single sign-on** with OpenID Connect, including a Microsoft Entra ID preset and group
   synchronisation ([sso-entra-id.md](sso-entra-id.md)).
+- **Board** (kanban): a project tab with one column per issue status. Dragging a card (or using its
+  menu) changes the status, following the workflow and the permissions. It takes the same filters and
+  custom queries as the issue list. Off by default; enable the *Board* module in the project settings.
 - **Discord DM notifications** in addition to e-mail ([discord.md](discord.md)).
 - Built-in background job queue and schedulers (no cron needed).
 - Single static binary, SQLite by default, PostgreSQL supported.

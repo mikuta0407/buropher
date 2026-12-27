@@ -78,12 +78,15 @@ func (a *App) projectFormData(c *Req, f *projectForm) (map[string]any, error) {
 type projectModuleItem struct {
 	Name  string
 	Label string
+	// Extension は buropher 独自のモジュール。
+	Extension bool
 }
 
 func projectModuleItems(c *Req) []projectModuleItem {
 	var out []projectModuleItem
 	for _, m := range availableProjectModules() {
-		out = append(out, projectModuleItem{Name: m, Label: c.Loc.LOrHumanize(m, "project_module_")})
+		out = append(out, projectModuleItem{Name: m, Label: c.Loc.LOrHumanize(m, "project_module_"),
+			Extension: m == "kanban"})
 	}
 	return out
 }

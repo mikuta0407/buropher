@@ -1,0 +1,144 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Copyright (C) 2026 mikuta0407 and Buropher contributors
+ * ボード（カンバン）。Redmine には無い buropher の拡張 */
+
+/* 出し入れで盤面がずれないように、画面の下に重ねて出す */
+#kanban-message {
+  position: fixed;
+  inset-block-end: 16px;
+  inset-inline: 16px;
+  z-index: 50;
+  inline-size: fit-content;
+  max-inline-size: calc(100% - 32px);
+  margin-inline: auto;
+}
+#kanban-message .flash { margin: 0; box-shadow: 0 2px 8px rgb(0 0 0 / 20%); }
+
+.kanban-buttons { clear: both; margin: 0; padding-block-start: 8px; }
+
+.kanban-board {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  overflow-x: auto;
+  padding-block-end: 8px;
+}
+
+.kanban-column {
+  flex: 1 0 210px;
+  max-inline-size: 340px;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--oc-gray-1);
+  border: 1px solid var(--oc-gray-3);
+  border-radius: 6px;
+}
+.kanban-column.closed { background: var(--oc-gray-2); }
+.kanban-column.drop-ok { border-color: var(--oc-indigo-4); }
+.kanban-column.drop-over { background: var(--oc-indigo-0); border-color: var(--oc-indigo-6); }
+.kanban-column.drop-ng { opacity: 0.45; }
+
+.kanban-column h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.kanban-count { color: var(--oc-gray-7); font-weight: normal; }
+
+.kanban-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0 8px 8px;
+  flex: 1 1 auto;
+  min-block-size: 40px;
+  max-block-size: max(320px, calc(100vh - 260px));
+  overflow-y: auto;
+}
+
+li.kanban-card {
+  position: relative;
+  margin: 0 0 8px;
+  padding: 8px;
+  background: var(--oc-white);
+  border: 1px solid var(--oc-gray-4);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+li.kanban-card[draggable="true"] { cursor: grab; }
+li.kanban-card.dragging { opacity: 0.5; }
+li.kanban-card.saving { opacity: 0.6; pointer-events: none; }
+.kanban-column.closed .kanban-card-subject a { color: var(--oc-gray-7); }
+
+.kanban-card-head, .kanban-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 0.75rem;
+  color: var(--oc-gray-7);
+}
+.kanban-card-subject { margin-block: 4px; }
+.kanban-card-project { font-size: 0.75rem; color: var(--oc-gray-7); margin-block-end: 4px; }
+.kanban-card-priority {
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--oc-gray-2);
+  color: var(--oc-gray-8);
+}
+.priority-highest .kanban-card-priority, .priority-high2 .kanban-card-priority, .priority-high3 .kanban-card-priority {
+  background: var(--oc-red-1);
+  color: var(--oc-red-9);
+}
+.kanban-card-assignee .avatar { vertical-align: middle; border-radius: 4px; }
+.kanban-card-due { margin-inline-start: auto; }
+.kanban-card.overdue .kanban-card-due { color: var(--oc-red-9); font-weight: bold; }
+
+.kanban-card-move {
+  margin-inline-start: auto;
+  min-inline-size: 24px;
+  block-size: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--oc-gray-7);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.kanban-card-move:hover, .kanban-card-move[aria-expanded="true"] { background: var(--oc-gray-1); border-color: var(--oc-gray-4); }
+
+.kanban-menu {
+  margin-block-start: 6px;
+  padding-block-start: 6px;
+  border-block-start: 1px solid var(--oc-gray-3);
+  font-size: 0.8125rem;
+}
+.kanban-menu button {
+  display: block;
+  inline-size: 100%;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.kanban-menu button:hover, .kanban-menu button:focus-visible { background: var(--oc-indigo-1); }
+
+.kanban-empty { display: none; margin: 0; padding: 0 10px 10px; color: var(--oc-gray-6); font-size: 0.75rem; }
+.kanban-cards:not(:has(.kanban-card)) { flex: 0 0 auto; min-block-size: 0; padding: 0; }
+.kanban-cards:not(:has(.kanban-card)) + .kanban-empty { display: block; }
+.kanban-more { margin: 0; padding: 0 10px 10px; font-size: 0.75rem; }
+
+@media print {
+  .kanban-cards { max-block-size: none; }
+  .kanban-card-move { display: none; }
+}

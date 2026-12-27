@@ -51,7 +51,7 @@
 {{if $project.SafeModules}}
 <fieldset class="box tabular" id="project_modules"><legend>{{toggle_checkboxes_link "#project_modules input[type=\"checkbox\"]"}}{{l "label_module_plural"}}</legend>
 {{range $m := (assigns).Modules}}
-    <label class="floating">
+    <label class="floating{{if $m.Extension}} buropher-extra{{end}}">
     {{check_box_tag "project[enabled_module_names][]" $m.Name ($project.HasModule $m.Name) (hash "id" (printf "project_enabled_module_names_%s" $m.Name))}}
     {{$m.Label}}
     </label>

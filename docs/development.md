@@ -172,6 +172,8 @@ tools/sync-upstream.sh _reference/redmine _reference/vendor_bundle7/ruby/3.3.0/g
 git diff --stat web/    # review, then run the tests and the compat harness
 ```
 
+Assets of features that Redmine does not have go to `web/assets/buropher`, which the sync leaves alone.
+
 The synced version is recorded in `web/UPSTREAM_VERSION`. Generated Go tables derived from Redmine
 (e.g. `internal/redmineimport/export/schema_gen_61.go` / `schema_gen_70.go` from `tools/gen/dump-schema.rb`,
 `internal/i18n/zones_gen.go`) are regenerated with the scripts referenced in their headers.

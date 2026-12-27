@@ -1,0 +1,14 @@
+{{$k := .card}}<li class="kanban-card {{$k.CSS}}" data-id="{{$k.ID}}" data-status="{{$k.StatusID}}" data-priority="{{$k.PriorityNo}}" data-url="{{$k.URL}}"{{if $k.Movable}} draggable="true"{{end}}>
+  <div class="kanban-card-head">
+    <span class="kanban-card-id">{{$k.Tracker}} #{{$k.ID}}</span>
+    {{if $k.Priority}}<span class="kanban-card-priority">{{$k.Priority}}</span>{{end}}
+    {{if $k.Movable}}<button type="button" class="kanban-card-move" aria-haspopup="true" aria-expanded="false" title="{{l "buropher.kanban.label_move"}}" aria-label="{{l "buropher.kanban.label_move"}} #{{$k.ID}}">⋯</button>{{end}}
+  </div>
+  <div class="kanban-card-subject">{{link_to $k.Subject $k.Path (hash "draggable" "false")}}</div>
+  {{if $k.Project}}<div class="kanban-card-project">{{$k.Project}}</div>{{end}}
+  {{if or $k.Assignee $k.DueDate $k.DoneRatio}}<div class="kanban-card-foot">
+    {{if $k.Assignee}}<span class="kanban-card-assignee">{{$k.Avatar}} {{$k.Assignee}}</span>{{end}}
+    {{if $k.DoneRatio}}<span class="kanban-card-ratio" title="{{l "field_done_ratio"}}">{{$k.DoneRatio}}%</span>{{end}}
+    {{if $k.DueDate}}<span class="kanban-card-due" title="{{l "field_due_date"}}">{{$k.DueDate}}</span>{{end}}
+  </div>{{end}}
+</li>

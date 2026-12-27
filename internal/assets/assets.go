@@ -214,7 +214,8 @@ type kv struct{ key, val string }
 
 // 平坦化してルートに置く Propshaft のロードパス（Rails の app/assets/* はソート順）。
 // themes はここではなく、"<theme>/..." と "themes/<theme>/..." の 2 通りで別途登録する。
-var flatRoots = []string{"fonts", "images", "javascripts", "stylesheets"}
+// "buropher" は Redmine に無い独自の機能のアセット（本家との同期で消えないように分けている）。
+var flatRoots = []string{"fonts", "images", "javascripts", "stylesheets", "buropher"}
 
 // importmap 由来のロードパス（app/javascript, vendor/javascript とgem の app/assets/javascripts 相当）。
 var importmapRoots = []string{"javascript", "vendor"}

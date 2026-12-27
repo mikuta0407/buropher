@@ -9,10 +9,10 @@ import (
 )
 
 func TestDefinitions(t *testing.T) {
-	if n := len(All()); n != 80 {
-		t.Fatalf("permissions = %d, want 80", n)
+	if n := len(All()); n != 81 {
+		t.Fatalf("permissions = %d, want 81 (80 of Redmine and view_kanban)", n)
 	}
-	want := []string{"issue_tracking", "time_tracking", "news", "documents", "files", "wiki", "repository", "boards", "calendar", "gantt"}
+	want := []string{"issue_tracking", "time_tracking", "news", "documents", "files", "wiki", "repository", "boards", "calendar", "gantt", "kanban"}
 	if got := AvailableProjectModules(); !slices.Equal(got, want) {
 		t.Errorf("modules = %v, want %v", got, want)
 	}

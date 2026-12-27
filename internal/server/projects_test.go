@@ -67,6 +67,8 @@ func compareProjectsGolden(t *testing.T, name, got, base string, edit ...func(st
 }
 
 // TestProjectsPagesMatchRedmine は各ページ・API が参照 Redmine と一致することを確認する。
+var buropherExtraModuleRe = regexp.MustCompile(`(?s)\s*<label class="floating buropher-extra">.*?</label>`)
+
 func TestProjectsPagesMatchRedmine(t *testing.T) {
 	ts, _ := newFixtureServer(t)
 	clients := map[string]*http.Client{
@@ -146,6 +148,8 @@ func TestProjectsPagesMatchRedmine(t *testing.T) {
 				}
 				return
 			}
+			// buropher 拡張のモジュール（ボード）のチェックボックスは参照に無いため除く
+			body = buropherExtraModuleRe.ReplaceAllString(body, "")
 			compareProjectsGolden(t, tc.name, body, ts.URL, tc.edit...)
 		})
 	}

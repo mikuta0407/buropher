@@ -83,11 +83,16 @@ func compareGoldenDir(t *testing.T, dir, name, got, base string, edit ...func(st
 	}
 }
 
+var kanbanModuleOptionRe = regexp.MustCompile(`<label class="block"><input type="checkbox" name="settings\[default_projects_modules\]\[\]" value="kanban"[^>]*>[^<]*</label>`)
+
+// withoutKanbanModule は buropher 拡張のモジュール（ボード）の選択肢を除く（参照に無いため）。
+func withoutKanbanModule(s string) string { return kanbanModuleOptionRe.ReplaceAllString(s, "") }
+
 func TestSettingsPagesMatchRedmine(t *testing.T) {
 	ts, _ := newFixtureServer(t)
 	c := login(t, ts, "admin", "admin")
 	t.Run("settings", func(t *testing.T) {
-		compareSettingsGolden(t, "settings.html", adminGet(t, c, ts.URL+"/settings"), ts.URL, gitOnlySCM)
+		compareSettingsGolden(t, "settings.html", adminGet(t, c, ts.URL+"/settings"), ts.URL, gitOnlySCM, withoutKanbanModule)
 	})
 	t.Run("admin", func(t *testing.T) {
 		compareSettingsGolden(t, "admin.html", adminGet(t, c, ts.URL+"/admin"), ts.URL)

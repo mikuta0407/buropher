@@ -27,6 +27,16 @@ type Permission struct {
 	// Require は "", "member", "loggedin" のいずれか。
 	Require string `json:"require"`
 	Read    bool   `json:"read"`
+	// Extension は buropher 独自の権限（permissions.json に無いもの）。
+	Extension bool `json:"-"`
+}
+
+// extensions は buropher 独自の権限。Redmine の定義の後ろに足す。
+//
+// view_kanban は公開権限（ロールごとの設定を持たない）で、ボードを出すかどうかはプロジェクトのモジュールだけで決める。
+// ボードに出るチケットと動かせるカードは、チケットの権限とワークフローに従う。
+var extensions = []*Permission{
+	{Name: "view_kanban", Module: "kanban", Actions: []string{"kanban/show"}, Public: true, Read: true, Extension: true},
 }
 
 // RequireMember は Permission#require_member? に相当する。
@@ -50,6 +60,7 @@ func init() {
 	if err := json.Unmarshal(permissionsJSON, &ps); err != nil {
 		panic(fmt.Sprintf("permission: invalid permissions.json: %v", err))
 	}
+	ps = append(ps, extensions...)
 	all = ps
 	byName = make(map[string]*Permission, len(ps))
 	for _, p := range ps {

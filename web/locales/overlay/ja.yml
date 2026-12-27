@@ -1,6 +1,17 @@
 # buropher 独自機能用の訳文（en.yml と同じキー構造にすること）。
 ja:
+  project_module_kanban: "ボード"
   buropher:
+    kanban:
+      label_more: "他 %{count} 件をチケット一覧で見る"
+      label_move: "ステータスを変える"
+      text_empty: "チケットはありません"
+      text_no_columns: "フィルタに合うステータスがありません。"
+      text_no_transition: "このチケットのステータスは変えられません。"
+      error_moved: "他の人がこのチケットのステータスを変えています。ボードを読み込み直してください。"
+      error_not_allowed: "このチケットは「%{status}」に動かせません。"
+      error_failed: "ステータスを変えられませんでした。ボードを読み込み直して、もう一度試してください。"
+      notice_moved: "#%{id} を「%{status}」に動かしました"
     ldap:
       label_connection: "接続（buropher）"
       field_directory_type: "ディレクトリの種類"

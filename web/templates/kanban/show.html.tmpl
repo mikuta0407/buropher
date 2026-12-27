@@ -1,0 +1,60 @@
+{{/* buropher 拡張: ボード（カンバン）。Redmine には無い画面 */}}
+{{define "kanban/show#header_tags"}}
+  {{stylesheet_link_tag "kanban"}}
+  {{javascript_include_tag "kanban"}}
+{{end}}
+{{content_for "header_tags" (capture "kanban/show#header_tags")}}
+{{if .NewPath}}<div class="contextual">
+  {{link_to (sprite_icon "add" (l "label_issue_new")) .NewPath (hash "class" "icon icon-add new-issue")}}
+</div>{{end}}
+<h2>{{if eq .Query.ID 0}}{{l "project_module_kanban"}}{{else}}{{.Query.Name}}{{end}}</h2>
+{{if and (ne .Query.ID 0) (present .Query.Description)}}{{content_tag "p" .Query.Description (hash "class" "subtitle")}}{{end}}
+
+{{form_tag .FormAction (hash "method" "get" "id" "query_form")}}
+{{hidden_field_tag "set_filter" "1"}}
+<div id="query_form_with_buttons" class="hide-when-print">
+<div id="query_form_content">
+  <fieldset id="filters" class="collapsible collapsed">
+    <legend onclick="toggleFieldset(this);" class="icon icon-collapsed">
+      {{sprite_icon "angle-right" (hash "rtl" true)}}
+      {{l "label_filter_plural"}}
+    </legend>
+    <div style="display: none;">
+      {{partial "calendars/query_filters" (dict "query" .QueryView "filters_url" .FiltersURL)}}
+      <p class="kanban-buttons">
+        {{link_to_function (sprite_icon "checked" (l "button_apply")) "$(\"#query_form\").submit()" (hash "class" "icon icon-checked")}}
+        {{link_to (sprite_icon "reload" (l "button_clear")) .FormAction (hash "class" "icon icon-reload")}}
+      </p>
+    </div>
+  </fieldset>
+</div>
+</div>
+{{end_form}}
+
+{{render_error_messages .Errors}}
+{{if not .Errors}}
+{{if .Columns}}
+<div id="kanban-message" role="status" aria-live="polite"></div>
+<div id="kanban" class="kanban-board" data-board="{{.BoardID}}" data-error="{{l "buropher.kanban.error_failed"}}">
+{{range $col := .Columns}}
+  <section class="kanban-column{{if $col.Closed}} closed{{end}}" data-status="{{$col.ID}}" aria-label="{{$col.Name}}">
+    <h3><span class="kanban-column-name">{{$col.Name}}</span> <span class="kanban-count">{{$col.Count}}</span></h3>
+    <ul class="kanban-cards">
+{{range $card := $col.Cards}}{{partial "kanban/card" (dict "card" $card)}}{{end}}
+    </ul>
+    <p class="kanban-empty">{{l "buropher.kanban.text_empty"}}</p>
+    {{if $col.More}}<p class="kanban-more">{{link_to (l "buropher.kanban.label_more" (hash "count" $col.More)) $col.ListURL}}</p>{{end}}
+  </section>
+{{end}}
+</div>
+{{else}}
+<p class="nodata">{{l "buropher.kanban.text_no_columns"}}</p>
+{{end}}
+{{end}}
+
+{{define "kanban/show#sidebar"}}
+{{.Sidebar}}
+{{end}}
+{{content_for "sidebar" (capture "kanban/show#sidebar")}}
+
+{{html_title (l "project_module_kanban")}}

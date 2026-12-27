@@ -126,7 +126,10 @@ func ScopesFromArray(xs []string) []string {
 func DefaultScopes() []string {
 	var out []string
 	for _, p := range permission.PublicPermissions() {
-		out = append(out, p.Name)
+		// buropher 独自の画面の権限は OAuth のスコープにしない（API が無い）
+		if !p.Extension {
+			out = append(out, p.Name)
+		}
 	}
 	return out
 }
@@ -135,7 +138,7 @@ func DefaultScopes() []string {
 func ServerScopes() []string {
 	out := DefaultScopes()
 	for _, p := range permission.All() {
-		if !slices.Contains(out, p.Name) {
+		if !p.Extension && !slices.Contains(out, p.Name) {
 			out = append(out, p.Name)
 		}
 	}

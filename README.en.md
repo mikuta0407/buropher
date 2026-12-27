@@ -8,7 +8,7 @@ binary (`buropher`).
 
 - Looks and behaves like Redmine 7.0.4: same screens, standard features and REST API
 - Its own database schema (SQLite / PostgreSQL); existing Redmine instances migrate via export → import
-- Extras: improved LDAP authentication, OIDC SSO (Microsoft Entra ID and others), Discord DM notifications
+- Extras: kanban board, improved LDAP authentication, OIDC SSO (Microsoft Entra ID and others), Discord DM notifications
 - Redmine plugins are not supported
 
 ## Quick start

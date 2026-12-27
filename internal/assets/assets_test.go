@@ -76,9 +76,10 @@ func TestManifestLogicalPaths(t *testing.T) {
 			t.Errorf("AssetPath(%q) = %q", l, got)
 		}
 	}
-	// 逆方向: Redmine に存在しない論理パスを生やしていないこと。
+	// 逆方向: Redmine に存在しない論理パスを生やしていないこと（独自の機能のアセット web/assets/buropher を除く）。
+	extra := map[string]bool{"kanban.css": true, "kanban.js": true}
 	for _, l := range p.LogicalPaths() {
-		if !want[l] {
+		if !want[l] && !extra[l] {
 			t.Errorf("unexpected logical path %q", l)
 		}
 	}

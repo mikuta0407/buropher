@@ -183,6 +183,9 @@ func ProjectMenu() *Menu {
 			return e.Setting("new_item_menu_tab") == "1" && e.AllowedTargetTrackersAny(p)
 		},
 		PermMode: PermNamed, Permission: "add_issues"}, "")
+	// buropher 拡張: ボード（カンバン）
+	m.Push(&Item{Name: "kanban", Controller: "kanban", Action: "show", URL: projectPath("/projects", "/issues/kanban"),
+		Caption: "project_module_kanban", Cond: func(e Env, p Project) bool { return e.AllowedTo("view_issues", p) }}, "")
 	m.Push(&Item{Name: "time_entries", Controller: "timelog", Action: "index", URL: projectPath("/projects", "/time_entries"), Caption: "label_spent_time"}, "")
 	m.Push(&Item{Name: "gantt", Controller: "gantts", Action: "show", URL: projectPath("/projects", "/issues/gantt"), Caption: "label_gantt"}, "")
 	m.Push(&Item{Name: "calendar", Controller: "calendars", Action: "show", URL: projectPath("/projects", "/issues/calendar"), Caption: "label_calendar"}, "")
@@ -215,6 +218,7 @@ var controllerMenuItems = map[string]struct {
 	"repositories": {"repository", map[string]string{
 		"new": "settings", "create": "settings", "edit": "settings", "update": "settings", "destroy": "settings", "committers": "settings"}},
 	"calendars":  {"calendar", nil},
+	"kanban":     {"kanban", nil},
 	"gantts":     {"gantt", nil},
 	"activities": {"activity", nil},
 	"queries":    {"issues", nil},

@@ -16,7 +16,7 @@ gemdir() {
   if [ -n "$v" ] && [ -d "$GEMS/$1-$v" ]; then echo "$GEMS/$1-$v"; else ls -d "$GEMS/$1"-[0-9]* | sort -V | tail -1; fi
 }
 
-# app/assets (images, fonts, javascripts, stylesheets, themes)
+# app/assets (images, fonts, javascripts, stylesheets, themes)。buropher 独自のアセットは web/assets/buropher に置く（ここでは触らない）
 for d in images fonts javascripts stylesheets themes; do
   sync "$SRC/app/assets/$d" "web/assets/$d"
 done

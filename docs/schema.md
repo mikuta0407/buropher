@@ -96,7 +96,7 @@ Enumerations are `TEXT`/`INTEGER` + `CHECK (... IN (...))` (no PG ENUM types).
 |---|---|---|
 | `projects` | `projects` | `lft/rgt` dropped; `parent_id` + closure table. `identifier` NOT NULL unique. `status` ∈ 1, 5, 9, 10. |
 | `project_closure` | — | *New.* Ancestor/descendant pairs **including the self row (depth 0)**. Maintained by Go. |
-| `project_modules` | `enabled_modules` | Unique (project_id, name), `name` limited to the 10 core modules. Id kept (news-module watchers point to it). |
+| `project_modules` | `enabled_modules` | Unique (project_id, name), `name` limited to the 10 core modules and `kanban` (buropher extension, migration `00003_kanban_module`). Id kept (news-module watchers point to it). |
 | `project_trackers` | `projects_trackers` | |
 | `members` | `members` | `user_id` → `principal_id`; `mail_notification` moved to `user_notified_projects`. Unique (principal_id, project_id). |
 | `member_roles` | `member_roles` | Materialised inheritance kept; `inherited_from` self-FK (CASCADE, deferred). Uniqueness via two partial indexes (direct / inherited). |

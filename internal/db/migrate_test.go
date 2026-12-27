@@ -5,8 +5,10 @@ package db_test
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/mikuta0407/buropher/internal/db"
 	"github.com/mikuta0407/buropher/internal/db/dbtest"
@@ -128,4 +130,51 @@ func TestMigrationVersionsMatch(t *testing.T) {
 	if len(names[db.SQLite]) == 0 {
 		t.Fatal("no migrations")
 	}
+}
+
+// 00003 は project_modules を作り直す（SQLite）。行と id が残り、戻すと kanban だけが消えること。
+func TestMigrateKanbanModule(t *testing.T) {
+	dbtest.ForEachDialectEmpty(t, func(t *testing.T, d *db.DB) {
+		ctx := context.Background()
+		exec := func(q string, args ...any) {
+			t.Helper()
+			if _, err := d.Exec(ctx, q, args...); err != nil {
+				t.Fatalf("%s: %v", q, err)
+			}
+		}
+		rows := func() string {
+			t.Helper()
+			var out []string
+			if err := d.Select(ctx, &out, `SELECT name FROM project_modules WHERE id IN (7, 9) ORDER BY id`); err != nil {
+				t.Fatal(err)
+			}
+			var n int
+			if err := d.Get(ctx, &n, `SELECT COUNT(*) FROM project_modules`); err != nil {
+				t.Fatal(err)
+			}
+			return fmt.Sprint(out, n)
+		}
+		if _, err := db.MigrateTo(ctx, d, 2); err != nil {
+			t.Fatal(err)
+		}
+		now := db.NewTime(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
+		exec(`INSERT INTO projects (id, name, identifier, created_at, updated_at) VALUES (1, 'p', 'p', ?, ?)`, now, now)
+		exec(`INSERT INTO project_modules (id, project_id, name) VALUES (7, 1, 'news'), (9, 1, 'gantt')`)
+		if _, err := db.MigrateTo(ctx, d, 3); err != nil {
+			t.Fatal(err)
+		}
+		if got := rows(); got != "[news gantt] 2" {
+			t.Errorf("after up: %s", got)
+		}
+		exec(`INSERT INTO project_modules (id, project_id, name) VALUES (20, 1, 'kanban')`)
+		if _, err := d.Exec(ctx, `INSERT INTO project_modules (id, project_id, name) VALUES (21, 1, 'unknown')`); err == nil {
+			t.Error("an unknown module name was accepted")
+		}
+		if _, err := db.MigrateTo(ctx, d, 2); err != nil {
+			t.Fatal(err)
+		}
+		if got := rows(); got != "[news gantt] 2" {
+			t.Errorf("after down: %s", got)
+		}
+	})
 }
