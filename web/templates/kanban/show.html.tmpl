@@ -4,9 +4,10 @@
   {{javascript_include_tag "kanban"}}
 {{end}}
 {{content_for "header_tags" (capture "kanban/show#header_tags")}}
-{{if .NewPath}}<div class="contextual">
-  {{link_to (sprite_icon "add" (l "label_issue_new")) .NewPath (hash "class" "icon icon-add new-issue")}}
-</div>{{end}}
+<div class="contextual">
+  {{link_to (sprite_icon "apps" (l "buropher.workspace.label_open")) .WorkspacePath (hash "class" "icon")}}
+  {{if .NewPath}}  {{link_to (sprite_icon "add" (l "label_issue_new")) .NewPath (hash "class" "icon icon-add new-issue")}}{{end}}
+</div>
 <h2>{{if eq .Query.ID 0}}{{l "project_module_kanban"}}{{else}}{{.Query.Name}}{{end}}</h2>
 {{if and (ne .Query.ID 0) (present .Query.Description)}}{{content_tag "p" .Query.Description (hash "class" "subtitle")}}{{end}}
 

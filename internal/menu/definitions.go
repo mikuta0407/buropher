@@ -71,6 +71,9 @@ func TopMenu() *Menu {
 		Cond: func(e Env, _ Project) bool { return e.LoggedIn() }}, "")
 	m.Push(&Item{Name: "projects", Controller: "projects", Action: "index", URL: path("/projects"),
 		Caption: "label_project_plural"}, "")
+	// buropher の拡張。この画面を選んだ人にだけ出す
+	m.Push(&Item{Name: "workspace", URL: path("/workspace"), PermMode: PermNone, Caption: "buropher.workspace.label",
+		Cond: func(e Env, _ Project) bool { return e.WorkspaceHome() }}, "")
 	m.Push(&Item{Name: "administration", Controller: "admin", Action: "index", URL: path("/admin"),
 		Cond: func(e Env, _ Project) bool { return e.Admin() }, Last: true}, "")
 	m.Push(&Item{Name: "help", URL: path(HelpURL), PermMode: PermNone,

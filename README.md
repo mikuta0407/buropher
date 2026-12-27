@@ -10,7 +10,7 @@ Buropher is a Redmine-compatible project management web application written in G
 
 - 見た目・標準機能・使い勝手は Redmine 7.0.4 と互換
 - DB は専用スキーマ（SQLite / PostgreSQL）。既存 Redmine からは export → import で移行
-- 追加機能: ボード（カンバン）、LDAP 認証の強化、OIDC SSO（Microsoft Entra ID など）、Discord DM 通知
+- 追加機能: ボード（カンバン）、ワークスペース（サイドバー・ボード・その場で編集できる詳細を 1 つにまとめた、もう 1 つの画面）、LDAP 認証の強化、OIDC SSO（Microsoft Entra ID など）、Discord DM 通知
 - Redmine プラグインには非対応
 
 ## ドキュメント / Documentation

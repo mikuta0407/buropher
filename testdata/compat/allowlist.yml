@@ -154,3 +154,53 @@ entries:
   - case: "my_write/account_after_update__dlopper"
     reason: "Redmine 7.0.x の上流不具合: メールアドレス変更時のセキュリティ通知が Async(mailers) の DeliveryJob で非同期に配送され、Mailer.with_user_locale が設定する I18n.locale が直後のリクエスト（言語を fr に変えた直後の /my/account）に漏れて英語で描画される（タイミング依存。メールアドレスを変えなければ fr になる）。buropher はユーザーの言語（fr）で描画する"
     ignore: true
+
+  # ---- 個人設定 ----
+  - case: "account_auth/my_account__*"
+    reason: "buropher 拡張: 個人設定に「ワークスペースを開く」のリンク（class buropher-extra）を追加している"
+    lines:
+      - '^\s*<a class="icon buropher-extra" href="/workspace">$'
+      - '^\s*<svg aria-hidden="true" class="s18 icon-svg">$'
+      - '^\s*<use href="/assets/icons-DIGEST.svg#icon--apps"></use>$'
+      - '^\s*<span class="icon-label">Open the workspace</span>$'
+      - '^\s*</(svg|a)>$'
+  - case: "account_auth_write/register_auto_next__*"
+    reason: "buropher 拡張: 個人設定に「ワークスペースを開く」のリンク（class buropher-extra）を追加している"
+    lines:
+      - '^\s*<a class="icon buropher-extra" href="/workspace">$'
+      - '^\s*<svg aria-hidden="true" class="s18 icon-svg">$'
+      - '^\s*<use href="/assets/icons-DIGEST.svg#icon--apps"></use>$'
+      - '^\s*<span class="icon-label">Open the workspace</span>$'
+      - '^\s*</(svg|a)>$'
+  - case: "my_calendar_reports/my_account__*"
+    reason: "buropher 拡張: 個人設定に「ワークスペースを開く」のリンク（class buropher-extra）を追加している"
+    lines:
+      - '^\s*<a class="icon buropher-extra" href="/workspace">$'
+      - '^\s*<svg aria-hidden="true" class="s18 icon-svg">$'
+      - '^\s*<use href="/assets/icons-DIGEST.svg#icon--apps"></use>$'
+      - '^\s*<span class="icon-label">Open the workspace</span>$'
+      - '^\s*</(svg|a)>$'
+  - case: "my_write/account_*"
+    reason: "buropher 拡張: 個人設定に「ワークスペースを開く」のリンク（class buropher-extra）を追加している"
+    lines:
+      - '^\s*<a class="icon buropher-extra" href="/workspace">$'
+      - '^\s*<svg aria-hidden="true" class="s18 icon-svg">$'
+      - '^\s*<use href="/assets/icons-DIGEST.svg#icon--apps"></use>$'
+      - '^\s*<span class="icon-label">Open the workspace</span>$'
+      - '^\s*</(svg|a)>$'
+  - case: "webhooks_write/*my_account__*"
+    reason: "buropher 拡張: 個人設定に「ワークスペースを開く」のリンク（class buropher-extra）を追加している"
+    lines:
+      - '^\s*<a class="icon buropher-extra" href="/workspace">$'
+      - '^\s*<svg aria-hidden="true" class="s18 icon-svg">$'
+      - '^\s*<use href="/assets/icons-DIGEST.svg#icon--apps"></use>$'
+      - '^\s*<span class="icon-label">Open the workspace</span>$'
+      - '^\s*</(svg|a)>$'
+  - case: "issues_v7_write/*my_account__*"
+    reason: "buropher 拡張: 個人設定に「ワークスペースを開く」のリンク（class buropher-extra）を追加している"
+    lines:
+      - '^\s*<a class="icon buropher-extra" href="/workspace">$'
+      - '^\s*<svg aria-hidden="true" class="s18 icon-svg">$'
+      - '^\s*<use href="/assets/icons-DIGEST.svg#icon--apps"></use>$'
+      - '^\s*<span class="icon-label">Open the workspace</span>$'
+      - '^\s*</(svg|a)>$'

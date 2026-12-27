@@ -28,6 +28,7 @@ func (f *fakeEnv) LOrHumanize(name, prefix string) string {
 	}
 	return strings.ToUpper(name[:1]) + strings.ReplaceAll(name[1:], "_", " ")
 }
+func (f *fakeEnv) WorkspaceHome() bool                         { return false }
 func (f *fakeEnv) LoggedIn() bool                              { return f.loggedIn }
 func (f *fakeEnv) Admin() bool                                 { return f.admin }
 func (f *fakeEnv) AllowedTo(string, Project) bool              { return true }

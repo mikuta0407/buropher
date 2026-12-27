@@ -1,0 +1,92 @@
+{{/* buropher 拡張: ワークスペースの横に開く詳細 */}}
+{{$p := .P}}{{$m := .M}}{{$f := .F}}{{$r := $m.Row}}
+<article class="ws-issue" data-id="{{$r.ID}}" data-url="{{$p.URL}}" data-lock="{{$p.LockVersion}}">
+<header class="ws-issue-head">
+  <span class="ws-issue-id">{{$m.Tracker.Name}} #{{$r.ID}}</span>
+  <a href="{{url_path (printf "/issues/%d" $r.ID)}}" class="ws-original">{{l "buropher.workspace.label_open_original"}}</a>
+  <button type="button" class="ws-icon ws-close" aria-label="{{l "button_close"}}">×</button>
+</header>
+{{if $p.Parent}}<p class="ws-parent">{{l "field_parent_issue"}}: <a href="{{url_path (printf "/issues/%d" $p.Parent.ID)}}">#{{$p.Parent.ID}} {{$p.Parent.Subject}}</a></p>{{end}}
+{{if $p.Can "subject"}}<textarea class="ws-subject" name="subject" rows="1" maxlength="255" aria-label="{{l "field_subject"}}">{{$r.Subject}}</textarea>{{else}}<h2 class="ws-subject">{{$r.Subject}}</h2>{{end}}
+<div class="ws-issue-body">
+<div class="ws-issue-main">
+  {{range $s := $p.Sections}}
+  <section class="ws-section" data-section="{{$s.Index}}"{{if $s.Checkable}} data-check="1"{{end}}>
+    <div class="ws-section-tools">
+      {{if $s.Tasks}}<span class="ws-progress{{if eq $s.Done $s.Tasks}} done{{end}}">{{$s.Done}} / {{$s.Tasks}}</span>{{end}}
+      {{if $p.Editable}}<button type="button" class="ws-edit">{{l "button_edit"}}<span class="ws-visually-hidden"> {{$s.Title}}</span></button>{{end}}
+    </div>
+    <div class="wiki">{{if $s.Raw}}{{$s.HTML}}{{else}}<p class="ws-none">{{l "buropher.workspace.text_no_description"}}</p>{{end}}</div>
+    {{if $p.Editable}}{{partial "workspace/editor" (dict "section" $s.Index "text" $s.Raw "rows" 10 "hidden" true "label" (l "field_description"))}}{{end}}
+  </section>
+  {{end}}
+  {{if and $p.Editable $p.MissingSections}}
+  <div class="ws-add-sections">
+    {{range $t := $p.MissingSections}}<button type="button" class="ws-add-section" data-title="{{$t}}">＋ {{$t}}</button>{{end}}
+  </div>
+  {{partial "workspace/editor" (dict "section" $p.NewSection "text" "" "rows" 6 "hidden" true "label" (l "field_description"))}}
+  {{end}}
+
+  {{if $p.Children}}<section class="ws-links"><h3>{{l "label_subtask_plural"}} <span class="ws-progress">{{$p.Done}} / {{len $p.Children}}</span></h3>
+    <ul>{{range $i := $p.Children}}{{partial "workspace/linked" (dict "i" $i)}}{{end}}</ul></section>{{end}}
+  {{if $p.Related}}<section class="ws-links"><h3>{{l "label_related_issues"}}</h3>
+    <ul>{{range $i := $p.Related}}{{partial "workspace/linked" (dict "i" $i)}}{{end}}</ul></section>{{end}}
+  {{if $p.Attachments}}<section class="ws-links"><h3>{{l "label_attachment_plural"}}</h3>
+    <ul>{{range $x := $p.Attachments}}<li><a href="{{url_path (printf "/attachments/%d" $x.ID)}}" target="_blank" rel="noopener">{{$x.Filename}}</a></li>{{end}}</ul></section>{{end}}
+
+  <section class="ws-comments"><h3>{{l "buropher.workspace.label_comments"}}</h3>
+    {{range $j := $p.Comments}}
+    <div class="ws-comment">
+      <p class="ws-comment-head"><b>{{$p.JournalAuthor $j}}</b> <time>{{format_time $j.CreatedAt}}</time>{{if $j.PrivateNotes}} <span class="ws-status">{{l "field_is_private"}}</span>{{end}}</p>
+      {{$j.NotesHTML}}
+    </div>
+    {{end}}
+    {{if $m.NotesAddable}}
+    <form class="ws-comment-form">
+      <textarea name="notes" rows="3" required aria-label="{{l "field_notes"}}" placeholder="{{l "field_notes"}}"></textarea>
+      <div><button type="submit" class="ws-primary">{{l "button_add"}}</button></div>
+    </form>
+    {{end}}
+  </section>
+  {{if $p.Changes}}
+  <details class="ws-history"><summary>{{l "label_history"}}</summary>
+    {{range $j := $p.Changes}}
+    <p><b>{{$p.JournalAuthor $j}}</b> <time>{{format_time $j.CreatedAt}}</time></p>
+    <ul>{{range $j.DetailStrings}}<li>{{.}}</li>{{end}}</ul>
+    {{end}}
+  </details>
+  {{end}}
+</div>
+<dl class="ws-fields">
+  {{partial "workspace/field" (dict "name" "status_id" "label" (l "field_status"))}}
+  <dd>{{if $f.ShowStatusSelect}}<select id="ws-f-status_id" name="status_id">{{options_for_select $f.StatusOptions $r.StatusID}}</select>{{else}}{{$p.StatusName}}{{end}}
+    {{if $f.TransitionWarning}}<p class="ws-warning">{{$f.TransitionWarning}}</p>{{end}}</dd>
+  {{partial "workspace/field" (dict "name" "assigned_to_id" "label" (l "field_assigned_to"))}}
+  <dd>{{if $p.Can "assigned_to_id"}}<select id="ws-f-assigned_to_id" name="assigned_to_id"><option value="">—</option>{{$p.AssigneeHTML}}</select>{{else}}{{or $p.AssigneeName "—"}}{{end}}</dd>
+  {{partial "workspace/field" (dict "name" "priority_id" "label" (l "field_priority"))}}
+  <dd>{{if $p.Can "priority_id"}}<select id="ws-f-priority_id" name="priority_id">{{options_for_select $f.PriorityOptions $r.PriorityID}}</select>{{else}}{{$p.PriorityName}}{{end}}</dd>
+  {{partial "workspace/field" (dict "name" "tracker_id" "label" (l "field_tracker"))}}
+  <dd>{{if $p.Can "tracker_id"}}<select id="ws-f-tracker_id" name="tracker_id">{{options_for_select $f.TrackerOptions $r.TrackerID}}</select>{{else}}{{$m.Tracker.Name}}{{end}}</dd>
+  {{if or $p.VersionName (and ($p.Can "fixed_version_id") $f.HasAssignableVersions)}}
+  {{partial "workspace/field" (dict "name" "fixed_version_id" "label" (l "buropher.workspace.label_milestone"))}}
+  <dd>{{if $p.Can "fixed_version_id"}}<select id="ws-f-fixed_version_id" name="fixed_version_id"><option value="">—</option>{{$p.VersionHTML}}</select>{{else}}{{$p.VersionName}}{{end}}</dd>
+  {{end}}
+  {{if $f.CategoryOptions}}
+  {{partial "workspace/field" (dict "name" "category_id" "label" (l "field_category"))}}
+  <dd><select id="ws-f-category_id" name="category_id"{{if not ($p.Can "category_id")}} disabled{{end}}><option value="">—</option>{{options_for_select $f.CategoryOptions $r.CategoryID}}</select></dd>
+  {{end}}
+  {{range $a := list "start_date" "due_date"}}
+  {{if or ($p.Can $a) ($p.Date $a)}}
+  {{partial "workspace/field" (dict "name" $a "label" (l (printf "field_%s" $a)))}}
+  <dd><input type="date" id="ws-f-{{$a}}" name="{{$a}}" value="{{$p.Date $a}}"{{if not ($p.Can $a)}} disabled{{end}}></dd>
+  {{end}}
+  {{end}}
+  {{partial "workspace/field" (dict "name" "done_ratio" "label" (l "field_done_ratio"))}}
+  <dd>{{if and ($p.Can "done_ratio") $f.UseFieldForDoneRatio}}<select id="ws-f-done_ratio" name="done_ratio">{{options_for_select $f.DoneRatioOptions $p.DoneRatio}}</select>{{else}}{{$p.DoneRatio}} %{{end}}</dd>
+  {{range $x := $p.Fields}}<dt>{{$x.Label}}</dt><dd>{{$x.Value}}</dd>{{end}}
+  <dt>{{l "field_author"}}</dt><dd>{{$p.AuthorName}}</dd>
+  <dt>{{l "field_created_on"}}</dt><dd>{{format_time $r.CreatedAt}}</dd>
+  <dt>{{l "field_updated_on"}}</dt><dd>{{format_time $r.UpdatedAt}}</dd>
+</dl>
+</div>
+</article>

@@ -27,6 +27,8 @@ type Env interface {
 	// LOrHumanize は l_or_humanize(name, prefix: "label_") に相当する。
 	LOrHumanize(name, prefix string) string
 	LoggedIn() bool
+	// WorkspaceHome はホームの代わりにワークスペースを開く設定か（buropher の拡張）。
+	WorkspaceHome() bool
 	Admin() bool
 	// AllowedTo は User.current.allowed_to?(permission, project)。
 	AllowedTo(permission string, p Project) bool

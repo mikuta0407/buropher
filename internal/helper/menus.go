@@ -63,7 +63,10 @@ func (e menuEnv) LOrHumanize(name, prefix string) string {
 	return e.p.Loc.LOrHumanize(name, prefix)
 }
 func (e menuEnv) LoggedIn() bool { return e.p.logged() }
-func (e menuEnv) Admin() bool    { return e.p.admin() }
+func (e menuEnv) WorkspaceHome() bool {
+	return e.p.Pref != nil && e.p.Pref.WorkspaceHome
+}
+func (e menuEnv) Admin() bool { return e.p.admin() }
 
 // check は (bool, error) の結果をログ付きで bool にする。
 func (e menuEnv) check(what string, ok bool, err error) bool {

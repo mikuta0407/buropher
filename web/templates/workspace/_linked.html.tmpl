@@ -1,0 +1,1 @@
+<li class="{{if .i.Closed}}closed{{end}}">{{if .i.Label}}<span class="ws-rel">{{.i.Label}}</span>{{end}}<a href="{{url_path (printf "/issues/%d" .i.ID)}}">#{{.i.ID}} {{.i.Subject}}</a> <span class="ws-status">{{.i.Status}}</span></li>

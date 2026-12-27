@@ -1,0 +1,42 @@
+{{/* buropher 拡張: ワークスペースのボード */}}
+<header class="ws-bar">
+  <button type="button" class="ws-icon" id="ws-menu" aria-controls="ws-side" aria-expanded="false" aria-label="{{l "buropher.workspace.label_menu"}}">{{sprite_icon "list"}}</button>
+  <h1>{{.Project.Name}}</h1>
+  <form class="ws-filters" id="ws-filters" method="get" action="{{url_path (printf "%s/workspace" .Path)}}">
+    <input type="search" id="ws-text" aria-label="{{l "buropher.workspace.label_narrow"}}" placeholder="{{l "buropher.workspace.label_narrow"}}">
+    {{range $f := .Filters}}
+    <select name="{{$f.Name}}" aria-label="{{$f.Label}}">
+      <option value="">{{$f.Label}}: {{l "label_all"}}</option>
+      {{range $f.Options}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}
+    </select>
+    {{end}}
+    <noscript><button type="submit">{{l "button_apply"}}</button></noscript>
+    {{if .Filtered}}<a href="{{url_path (printf "%s/workspace" .Path)}}">{{l "button_clear"}}</a>{{end}}
+  </form>
+</header>
+<div id="kanban-message" role="status" aria-live="polite"></div>
+{{if .Columns}}
+<div id="kanban" class="kanban-board" data-board="{{.Project.ID}}" data-error="{{l "buropher.kanban.error_failed"}}" data-create="{{url_path (printf "%s/workspace" .Path)}}" data-issues="{{url_path "/issues/"}}">
+{{range $col := .Columns}}
+  <section class="kanban-column{{if $col.Closed}} closed{{end}}" data-status="{{$col.ID}}" aria-label="{{$col.Name}}">
+    <h2><span class="kanban-column-name">{{$col.Name}}</span> <span class="kanban-count">{{$col.Count}}</span>
+      {{if index $.Addable $col.ID}}<button type="button" class="ws-icon ws-add" aria-label="{{$col.Name}}: {{l "label_issue_new"}}" title="{{l "label_issue_new"}}">＋</button>{{end}}</h2>
+    {{if index $.Addable $col.ID}}
+    <form class="ws-new" hidden>
+      <textarea name="subject" rows="2" maxlength="255" required aria-label="{{l "field_subject"}}" placeholder="{{l "field_subject"}}"></textarea>
+      <div><button type="submit" class="ws-primary">{{l "button_create"}}</button> <button type="button" class="ws-cancel">{{l "button_cancel"}}</button></div>
+    </form>
+    {{end}}
+    <ul class="kanban-cards">
+{{range $card := $col.Cards}}{{partial "kanban/card" (dict "card" $card)}}{{end}}
+    </ul>
+    <p class="kanban-empty">{{l "buropher.kanban.text_empty"}}</p>
+    {{if $col.More}}<p class="kanban-more">{{link_to (l "buropher.kanban.label_more" (hash "count" $col.More)) $col.ListURL}}</p>{{end}}
+  </section>
+{{end}}
+</div>
+{{else}}
+<p class="ws-none">{{l "buropher.kanban.text_no_columns"}}</p>
+{{end}}
+<aside class="ws-panel" id="ws-panel" hidden tabindex="-1" aria-label="{{l "buropher.workspace.label_detail"}}" data-discard="{{l "text_warn_on_leaving_unsaved"}}" data-failed="{{l "buropher.workspace.error_failed"}}" data-reloaded="{{l "buropher.workspace.error_reloaded"}}" data-copied="{{l "buropher.workspace.text_copied"}}" data-gone="{{l "buropher.workspace.text_gone"}}"></aside>
+{{html_title (l "project_module_kanban")}}

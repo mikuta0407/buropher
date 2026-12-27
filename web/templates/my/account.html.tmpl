@@ -1,6 +1,7 @@
 {{$a := assigns}}
 {{$u := $a.User}}
 <div class="contextual">
+{{link_to (sprite_icon "apps" (l "buropher.workspace.label_open")) "/workspace" (hash "class" "icon buropher-extra")}}
 {{if $a.ShowEmailsLink}}{{link_to (sprite_icon "email" (l "label_email_address_plural")) (printf "/users/%d/email_addresses" $u.ID) (hash "class" "icon icon-email-add" "remote" true)}}{{end}}
 {{if $a.ChangePasswordAllowed}}{{link_to (sprite_icon "key" (l "button_change_password")) "/my/password" (hash "class" "icon icon-passwd")}}{{end}}
 {{if $a.WebhooksLink}}{{link_to (sprite_icon "webhook" (l "label_webhook_plural")) "/webhooks" (hash "class" "icon icon-webhook")}}{{end}}

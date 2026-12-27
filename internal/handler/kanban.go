@@ -271,15 +271,16 @@ func (a *App) KanbanShow(c *Req) {
 		newPath = base + "/issues/new?" + helper.ToQuery(rails.NewHash("back_url", urlroot.Path(base+"/issues/kanban")))
 	}
 	c.Render("kanban/show", map[string]any{
-		"Query":      q,
-		"QueryView":  &calendarQueryView{userQueryView: &userQueryView{q: q, env: env, c: c, app: a}},
-		"Errors":     errMsgs,
-		"Columns":    cols,
-		"BoardID":    c.Project.ID,
-		"FormAction": base + "/issues/kanban",
-		"FiltersURL": urlroot.Path("/queries/filter?project_id=" + strconv.FormatInt(c.Project.ID, 10) + "&type=IssueQuery"),
-		"NewPath":    newPath,
-		"Sidebar":    sidebar,
+		"Query":         q,
+		"QueryView":     &calendarQueryView{userQueryView: &userQueryView{q: q, env: env, c: c, app: a}},
+		"Errors":        errMsgs,
+		"Columns":       cols,
+		"BoardID":       c.Project.ID,
+		"FormAction":    base + "/issues/kanban",
+		"FiltersURL":    urlroot.Path("/queries/filter?project_id=" + strconv.FormatInt(c.Project.ID, 10) + "&type=IssueQuery"),
+		"NewPath":       newPath,
+		"WorkspacePath": base + "/workspace",
+		"Sidebar":       sidebar,
 	})
 }
 

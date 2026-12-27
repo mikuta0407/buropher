@@ -1,0 +1,63 @@
+{{/* buropher 拡張: ワークスペースの外枠。元の画面の CSS は読み込まない */}}
+<!DOCTYPE html>
+<html lang="{{current_language}}" dir="{{l "direction"}}" class="ws">
+<head>
+<meta charset="utf-8" />
+<title>{{html_title}}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{csrf_meta_tag}}
+{{favicon}}
+<script>
+(function () {
+  var t;
+  try { t = localStorage.getItem('workspace-theme'); } catch (e) { /* 保存できない環境では OS の設定に従う */ }
+  document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+})();
+</script>
+{{stylesheet_link_tag "workspace"}}
+{{javascript_include_tag "jquery-3.7.1-ui-1.13.3"}}
+{{javascript_include_tag "kanban"}}
+{{javascript_include_tag "workspace"}}
+</head>
+<body>
+<a class="ws-skip" href="#ws-main">{{l "buropher.workspace.label_skip"}}</a>
+<div class="ws-shell">
+  <aside class="ws-side" id="ws-side">
+    <div class="ws-side-head">
+      <label class="ws-visually-hidden" for="ws-project">{{l "label_project"}}</label>
+      <select id="ws-project">
+        {{range .Projects}}<option value="{{url_path (printf "/projects/%s/workspace" .Identifier)}}"{{if eq .ID $.Project.ID}} selected{{end}}>{{.Name}}</option>{{end}}
+      </select>
+    </div>
+    <form class="ws-search" action="{{url_path (printf "%s/search" .Path)}}" method="get" role="search">
+      {{sprite_icon "search"}}
+      <input type="search" name="q" aria-label="{{l "label_search"}}" placeholder="{{l "label_search"}}">
+    </form>
+    <nav aria-label="{{l "buropher.workspace.label"}}">
+      <a class="current" aria-current="page" href="{{url_path (printf "%s/workspace" .Path)}}">{{sprite_icon "apps"}}{{l "project_module_kanban"}}</a>
+      <h2>{{l "buropher.workspace.label_original"}}</h2>
+      <a href="{{url_path (printf "%s/issues" .Path)}}">{{sprite_icon "list"}}{{l "label_issue_plural"}}</a>
+      <a href="{{url_path (printf "%s/roadmap" .Path)}}">{{sprite_icon "package"}}{{l "buropher.workspace.label_milestone"}}</a>
+      {{if .Wiki}}<a href="{{url_path (printf "%s/wiki" .Path)}}">{{sprite_icon "wiki-page"}}{{l "label_wiki"}}</a>{{end}}
+      <a href="{{url_path .Path}}">{{sprite_icon "project"}}{{l "label_overview"}}</a>
+      {{if .Settings}}<a href="{{url_path (printf "%s/settings" .Path)}}">{{sprite_icon "settings"}}{{l "label_settings"}}</a>{{end}}
+    </nav>
+    <div class="ws-side-foot">
+      <button type="button" id="ws-theme">{{sprite_icon "bulb"}}{{l "buropher.workspace.label_theme"}}</button>
+      {{if logged}}
+      {{form_tag "/workspace/default" (hash "method" "post" "id" "ws-home-form")}}
+        <label><input type="checkbox" name="on" value="1" id="ws-home"{{if .Home}} checked{{end}}> {{l "buropher.workspace.label_home"}}</label>
+        <noscript><button type="submit">{{l "button_save"}}</button></noscript>
+      {{end_form}}
+      <a href="{{url_path "/my/account"}}">{{sprite_icon "user"}}{{user_name current_user}}</a>
+      {{else}}
+      <a href="{{url_path "/login"}}">{{sprite_icon "user"}}{{l "label_login"}}</a>
+      {{end}}
+    </div>
+  </aside>
+  <main class="ws-main" id="ws-main">
+    {{yield}}
+  </main>
+</div>
+</body>
+</html>

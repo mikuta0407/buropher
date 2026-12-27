@@ -10,6 +10,9 @@ import (
 	"github.com/mikuta0407/buropher/internal/db"
 )
 
+// PrefWorkspaceHome は「ホームの代わりにワークスペースを開く」（buropher の拡張）のキー。
+const PrefWorkspaceHome = "workspace_home"
+
 // UserPrefExtra は user_preferences.extra（UserPreference#others の未知キー: activity_scope 等）の値を返す。
 // 行もキーも無ければ nil。
 func UserPrefExtra(ctx context.Context, q db.Queryer, userID int64, key string) (any, error) {
@@ -69,11 +72,14 @@ func userPrefExtraMap(ctx context.Context, q db.Queryer, userID int64) (map[stri
 	if len(raw) == 0 {
 		return nil, false, nil
 	}
+	return parseUserPrefExtra(raw[0]), true, nil
+}
+
+// parseUserPrefExtra は extra の値を読む。壊れた JSON は空の設定として扱う。
+func parseUserPrefExtra(raw string) map[string]any {
 	m := map[string]any{}
-	if raw[0] != "" {
-		if err := json.Unmarshal([]byte(raw[0]), &m); err != nil {
-			return nil, true, nil //nolint:nilerr // 壊れた JSON は空の設定として扱う
-		}
+	if raw != "" && json.Unmarshal([]byte(raw), &m) != nil {
+		return nil
 	}
-	return m, true, nil
+	return m
 }

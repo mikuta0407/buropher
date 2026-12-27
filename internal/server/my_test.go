@@ -47,6 +47,9 @@ var (
 	myKeyRe = regexp.MustCompile(`[0-9a-f]{40}`)
 )
 
+// workspaceLinkRe は個人設定に足している buropher 拡張のリンク（参照には無い）。
+var workspaceLinkRe = regexp.MustCompile(`\n<a class="icon buropher-extra" href="/workspace">.*?</a>`)
+
 func myNormalize(body, base string) string {
 	s := asNormalize(body, base)
 	return myKeyRe.ReplaceAllString(s, "KEY")
@@ -70,6 +73,7 @@ func myPrime(t *testing.T, base string, clients map[string]*http.Client) {
 
 func myCompare(t *testing.T, dir, golden, got string) {
 	t.Helper()
+	got = workspaceLinkRe.ReplaceAllString(got, "")
 	want, err := os.ReadFile(filepath.Join(dir, golden))
 	if err != nil {
 		t.Fatal(err)

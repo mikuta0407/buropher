@@ -73,6 +73,7 @@ type preferenceRow struct {
 	TextareaFont         sql.NullString `db:"textarea_font"`
 	RecentlyUsedProjects int            `db:"recently_used_projects"`
 	HistoryDefaultTab    sql.NullString `db:"history_default_tab"`
+	Extra                string         `db:"extra"`
 }
 
 // GetUserPreference は User#pref の移植。行が無ければ既定値 (domain.DefaultUserPreference) を返す。
@@ -83,7 +84,7 @@ func GetUserPreference(ctx context.Context, q db.Queryer, userID int64) (*domain
 	}
 	var r preferenceRow
 	err := q.Get(ctx, &r, `SELECT user_id, hide_mail, time_zone, comments_sorting, warn_on_leaving_unsaved, textarea_font,
-  recently_used_projects, history_default_tab FROM user_preferences WHERE user_id = ?`, userID)
+  recently_used_projects, history_default_tab, extra FROM user_preferences WHERE user_id = ?`, userID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return domain.DefaultUserPreference(userID), nil
 	}
@@ -94,5 +95,6 @@ func GetUserPreference(ctx context.Context, q db.Queryer, userID int64) (*domain
 		UserID: r.UserID, HideMail: r.HideMail, TimeZone: r.TimeZone.String, CommentsSorting: r.CommentsSorting,
 		WarnOnLeavingUnsaved: r.WarnOnLeavingUnsaved, TextareaFont: r.TextareaFont.String,
 		RecentlyUsedProjects: r.RecentlyUsedProjects, HistoryDefaultTab: r.HistoryDefaultTab.String,
+		WorkspaceHome: parseUserPrefExtra(r.Extra)[PrefWorkspaceHome] == true,
 	}, nil
 }

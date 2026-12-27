@@ -65,26 +65,41 @@
       list.insertBefore(card, next || null);
     }
 
+    // card（新しいチケットなら null）を、サーバーが返したカードに替える。列が無ければ外すだけ
+    function replace(card, html) {
+      var tpl = document.createElement('template');
+      tpl.innerHTML = html.trim();
+      var fresh = tpl.content.firstElementChild;
+      if (card && card.dataset.status === fresh.dataset.status && card.dataset.priority === fresh.dataset.priority) {
+        card.replaceWith(fresh);
+        return fresh;
+      }
+      if (card) {
+        count(column(card.dataset.status), -1);
+        card.remove();
+      }
+      var col = column(fresh.dataset.status);
+      if (!col) return null;
+      count(col, 1);
+      insert(col, fresh);
+      fresh.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      return fresh;
+    }
+    document.addEventListener('kanban:replace', function (e) {
+      replace(board.querySelector('.kanban-card[data-id="' + e.detail.id + '"]'), e.detail.html);
+    });
+
     function move(card, status) {
       var from = card.dataset.status;
       closeMenu();
       if (from === String(status)) return;
       card.classList.add('saving');
       request(card, 'PUT', { from: from, status_id: status, board: board.dataset.board }).then(function (data) {
-        var tpl = document.createElement('template');
-        tpl.innerHTML = data.card.trim();
-        var fresh = tpl.content.firstElementChild;
-        card.remove();
-        count(column(from), -1);
-        var col = column(status);
-        if (col) {
-          count(col, 1);
-          insert(col, fresh);
-          fresh.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-          var button = fresh.querySelector('.kanban-card-move');
-          if (button) button.focus({ preventScroll: true });
-        }
+        var fresh = replace(card, data.card);
+        var button = fresh && fresh.querySelector('.kanban-card-move');
+        if (button) button.focus({ preventScroll: true });
         show('notice', [data.notice]);
+        document.dispatchEvent(new CustomEvent('kanban:moved', { detail: { id: card.dataset.id } }));
       }).catch(function (errors) {
         card.classList.remove('saving');
         show('error', errors, card);

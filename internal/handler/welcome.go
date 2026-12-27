@@ -68,6 +68,10 @@ func (a *App) WelcomeRobots(c *Req) {
 
 // WelcomeIndex は welcome#index（GET /）。
 func (a *App) WelcomeIndex(c *Req) {
+	if c.Pref().WorkspaceHome {
+		c.Redirect("/workspace")
+		return
+	}
 	news, err := a.latestNews(c, 5)
 	if err != nil {
 		a.logger().Error("latest news", "err", err)

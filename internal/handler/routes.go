@@ -53,6 +53,7 @@ func (a *App) Routes(r Router) {
 	a.routesGantts(r)
 	a.routesCalendars(r)
 	a.routesKanban(r)
+	a.routesWorkspace(r)
 	a.routesReports(r)
 	a.routesSettings(r)
 	a.routesAdmin(r)

@@ -168,6 +168,8 @@ type UserPreference struct {
 	TextareaFont         string // "" / "monospace" / "proportional"
 	RecentlyUsedProjects int
 	HistoryDefaultTab    string
+	// WorkspaceHome はホームの代わりにワークスペースを開くか（buropher の拡張。extra に持つ）。
+	WorkspaceHome bool
 }
 
 // DefaultUserPreference は UserPreference.new の既定値。

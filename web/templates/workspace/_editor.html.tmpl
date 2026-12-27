@@ -1,0 +1,4 @@
+<form class="ws-editor" data-section="{{.section}}"{{if .hidden}} hidden{{end}}>
+  <textarea name="text" rows="{{.rows}}" aria-label="{{.label}}">{{.text}}</textarea>
+  <div><button type="submit" class="ws-primary">{{l "button_save"}}</button> <button type="button" class="ws-cancel">{{l "button_cancel"}}</button></div>
+</form>

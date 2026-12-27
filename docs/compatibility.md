@@ -86,6 +86,11 @@ buropher implements the new features of Redmine 7.0, with the same pages and set
 - **Board** (kanban): a project tab with one column per issue status. Dragging a card (or using its
   menu) changes the status, following the workflow and the permissions. It takes the same filters and
   custom queries as the issue list. Off by default; enable the *Board* module in the project settings.
+- **Workspace**: a second UI over the same data, at `/projects/<id>/workspace` (`/workspace` opens the last
+  project). It has a sidebar, a board and a panel in which an issue is edited in place. With CommonMark, the
+  `#`/`##` headings of the description are shown as separate sections and `- [ ]` items can be ticked; only the
+  description text is stored. Links are on the "My account" page and the board. It replaces the home page only
+  for users who choose so (kept in the user's preferences; no schema change).
 - **Discord DM notifications** in addition to e-mail ([discord.md](discord.md)).
 - Built-in background job queue and schedulers (no cron needed).
 - Single static binary, SQLite by default, PostgreSQL supported.

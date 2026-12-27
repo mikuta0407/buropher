@@ -1,0 +1,297 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Copyright (C) 2026 mikuta0407 and Buropher contributors
+ * ワークスペース。Redmine には無い buropher の拡張（この画面では application.css を読み込まない） */
+
+:root {
+  color-scheme: light;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --sunken: #eceef2;
+  --line: #d9dde4;
+  --text: #1d2430;
+  --muted: #5a6474;
+  --accent: #2f5bd0;
+  --accent-text: #ffffff;
+  --accent-soft: #e3eafc;
+  --ok: #1d7a46;
+  --warn: #a8470b;
+  --bad: #b3261e;
+  --bad-soft: #fbe6e4;
+  --shadow: 0 1px 2px rgb(20 30 50 / 8%);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #14171c;
+  --surface: #1f242c;
+  --sunken: #191d23;
+  --line: #343b47;
+  --text: #e4e8ee;
+  --muted: #a0aaba;
+  --accent: #8aaafc;
+  --accent-text: #10182b;
+  --accent-soft: #27344f;
+  --ok: #6fce97;
+  --warn: #f0a26b;
+  --bad: #ff9c94;
+  --bad-soft: #452523;
+  --shadow: none;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.6 system-ui, "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
+  overflow-wrap: anywhere;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+h1, h2, h3 { margin: 0; line-height: 1.4; }
+svg.icon-svg, svg[class*="s1"], svg[class*="s2"] {
+  inline-size: 18px;
+  block-size: 18px;
+  flex: none;
+  stroke: currentcolor;
+  fill: none;
+  stroke-width: 1.5;
+  vertical-align: middle;
+}
+input:not([type="checkbox"]), select, textarea {
+  max-inline-size: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+button {
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  cursor: pointer;
+}
+button:hover { background: var(--accent-soft); }
+.ws-primary { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
+.ws-primary:hover { background: var(--accent); filter: brightness(1.08); }
+.ws-icon { min-inline-size: 28px; block-size: 28px; padding: 0 4px; border-color: transparent; background: transparent; color: var(--muted); font-size: 1rem; line-height: 1; }
+.ws-visually-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ws-skip { position: absolute; inset-block-start: -60px; inset-inline-start: 8px; z-index: 60; padding: 8px 12px; background: var(--surface); }
+.ws-skip:focus { inset-block-start: 8px; }
+.ws-none { color: var(--muted); }
+
+/* ---- 外枠 */
+.ws-shell { display: grid; grid-template-columns: 228px minmax(0, 1fr); block-size: 100vh; block-size: 100dvh; }
+.ws-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 12px;
+  overflow-y: auto;
+  background: var(--surface);
+  border-inline-end: 1px solid var(--line);
+}
+.ws-side-head select { inline-size: 100%; font-weight: 600; }
+.ws-search { position: relative; }
+.ws-search svg { position: absolute; inset: 8px auto auto 9px; color: var(--muted); }
+.ws-search input { inline-size: 100%; padding-inline-start: 34px; }
+.ws-side nav, .ws-side-foot { display: flex; flex-direction: column; gap: 2px; }
+.ws-side nav h2 { margin: 14px 10px 2px; font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+.ws-side nav a, .ws-side-foot a, .ws-side-foot button, .ws-side-foot label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ws-side nav a:hover, .ws-side-foot a:hover, .ws-side-foot button:hover { background: var(--sunken); }
+.ws-side nav a.current { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.ws-side-foot { margin-block-start: auto; font-size: 0.8125rem; color: var(--muted); }
+.ws-side-foot form { margin: 0; }
+.ws-side-foot label input { margin: 0 3px; }
+.ws-main { display: flex; flex-direction: column; min-inline-size: 0; block-size: 100vh; block-size: 100dvh; }
+.ws-main > .ws-none { padding: 0 18px; }
+.ws-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 18px; }
+.ws-bar h1 { font-size: 1.125rem; }
+.ws-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-start: auto; font-size: 0.8125rem; }
+.ws-filters input { inline-size: 200px; }
+.ws-filters select { max-inline-size: 190px; }
+#ws-menu { display: none; }
+
+/* ---- ボード（部品は kanban.js と共通） */
+.kanban-board { flex: 1; display: flex; gap: 12px; min-block-size: 0; padding: 0 18px 14px; overflow-x: auto; }
+.kanban-column {
+  flex: 1 0 250px;
+  max-inline-size: 360px;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  background: var(--sunken);
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+.kanban-column.drop-ok { border-color: var(--accent); }
+.kanban-column.drop-over { background: var(--accent-soft); }
+.kanban-column.drop-ng { opacity: 0.45; }
+.kanban-column h2 { display: flex; align-items: center; gap: 8px; min-block-size: 42px; padding: 6px 8px 6px 14px; font-size: 0.875rem; }
+.kanban-count { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.kanban-column h2 .ws-add { margin-inline-start: auto; }
+.ws-new { padding: 0 10px 10px; }
+.ws-new textarea { display: block; inline-size: 100%; margin-block-end: 6px; resize: vertical; }
+.kanban-cards { flex: 1; margin: 0; padding: 2px 10px 10px; list-style: none; overflow-y: auto; }
+.kanban-card {
+  position: relative;
+  margin-block-end: 8px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.kanban-card:hover { border-color: var(--accent); }
+.kanban-card.selected { border-color: var(--accent); outline: 1px solid var(--accent); }
+.kanban-card.dragging { opacity: 0.5; }
+.kanban-card.saving { opacity: 0.6; pointer-events: none; }
+.kanban-card-head, .kanban-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 0.75rem; color: var(--muted); }
+.kanban-card-subject { margin-block: 2px 4px; }
+.kanban-card-subject a { color: var(--text); }
+.kanban-column.closed .kanban-card-subject a { color: var(--muted); }
+.kanban-card-project { font-size: 0.75rem; color: var(--muted); }
+.kanban-card-priority { padding: 0 7px; border-radius: 9px; background: var(--sunken); }
+.priority-highest .kanban-card-priority, .priority-high2 .kanban-card-priority, .priority-high3 .kanban-card-priority { background: var(--bad-soft); color: var(--bad); }
+.kanban-card-assignee .avatar { inline-size: 16px; block-size: 16px; border-radius: 50%; vertical-align: middle; }
+.kanban-card-due { margin-inline-start: auto; }
+.kanban-card.overdue .kanban-card-due { color: var(--bad); font-weight: 600; }
+.kanban-card-move { margin-inline-start: auto; min-inline-size: 26px; block-size: 22px; padding: 0; border-color: transparent; background: transparent; line-height: 1; }
+.kanban-menu { margin-block-start: 6px; padding-block-start: 6px; border-block-start: 1px solid var(--line); font-size: 0.8125rem; }
+.kanban-menu button { display: block; inline-size: 100%; border: 0; text-align: start; }
+.kanban-empty { display: none; margin: 0; padding: 0 14px 12px; color: var(--muted); font-size: 0.8125rem; }
+.kanban-cards:not(:has(.kanban-card)) { flex: 0 0 auto; padding: 0; }
+.kanban-cards:not(:has(.kanban-card)) + .kanban-empty { display: block; }
+.kanban-more { margin: 0; padding: 6px 14px 12px; font-size: 0.8125rem; }
+
+#kanban-message { position: fixed; inset-block-end: 18px; inset-inline: 16px; z-index: 50; inline-size: fit-content; max-inline-size: calc(100% - 32px); margin-inline: auto; }
+#kanban-message .flash { padding: 9px 16px; border: 1px solid var(--line); border-inline-start: 4px solid var(--ok); border-radius: 8px; background: var(--surface); box-shadow: 0 4px 18px rgb(0 0 0 / 22%); }
+#kanban-message .flash.error { border-inline-start-color: var(--bad); }
+
+/* ---- 横に開く詳細 */
+.ws-panel {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 40;
+  inline-size: min(860px, 100vw - 260px);
+  overflow-y: auto;
+  background: var(--surface);
+  border-inline-start: 1px solid var(--line);
+  box-shadow: -8px 0 28px rgb(0 0 0 / 16%);
+}
+.ws-panel:focus { outline: none; }
+.ws-panel.loading { cursor: progress; }
+.ws-panel.loading .ws-issue { opacity: 0.6; }
+.ws-issue { padding: 0 22px 32px; }
+.ws-issue-head { position: sticky; inset-block-start: 0; z-index: 1; display: flex; align-items: center; gap: 14px; padding-block: 12px 8px; background: var(--surface); font-size: 0.8125rem; color: var(--muted); }
+.ws-issue-head .ws-original { margin-inline-start: auto; }
+.ws-close { font-size: 1.375rem; }
+.ws-parent { margin: 0; font-size: 0.8125rem; color: var(--muted); }
+.ws-subject { display: block; font-size: 1.25rem; font-weight: 650; line-height: 1.45; }
+textarea.ws-subject { inline-size: calc(100% + 18px); max-inline-size: none; margin-inline: -9px; border-color: transparent; background: transparent; resize: none; field-sizing: content; overflow: hidden; }
+textarea.ws-subject:hover { border-color: var(--line); }
+.ws-issue-body { display: grid; grid-template-columns: minmax(0, 1fr) 216px; gap: 24px; margin-block-start: 10px; }
+.ws-issue-main { display: flex; flex-direction: column; gap: 18px; min-inline-size: 0; }
+.ws-issue-main h3 { margin-block-end: 6px; font-size: 0.9375rem; }
+.ws-fields { margin: 0; font-size: 0.8125rem; }
+.ws-fields dt { color: var(--muted); font-size: 0.75rem; }
+.ws-fields dd { margin: 0 0 11px; }
+.ws-fields select, .ws-fields input { inline-size: 100%; }
+.ws-warning { margin: 4px 0 0; color: var(--warn); }
+
+.ws-section { position: relative; }
+.ws-section + .ws-section { padding-block-start: 16px; border-block-start: 1px solid var(--line); }
+.ws-section-tools { float: inline-end; display: flex; align-items: center; gap: 8px; margin-inline-start: 12px; font-size: 0.75rem; }
+.ws-section-tools button { padding: 1px 9px; }
+.ws-progress { padding: 1px 9px; border-radius: 10px; background: var(--sunken); color: var(--muted); font-size: 0.75rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+.ws-progress.done { color: var(--ok); font-weight: 600; }
+.ws-section.editing > .wiki, .ws-section.editing > .ws-section-tools { display: none; }
+.ws-editor textarea, .ws-comment-form textarea { display: block; inline-size: 100%; margin-block-end: 8px; resize: vertical; }
+.ws-editor textarea { min-block-size: 8em; font-family: ui-monospace, "Noto Sans Mono CJK JP", monospace; font-size: 0.8125rem; field-sizing: content; }
+.ws-add-sections { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.8125rem; }
+.ws-add-sections button { border-style: dashed; color: var(--muted); }
+
+.ws-links ul { margin: 0; padding: 0; list-style: none; }
+.ws-links li { padding: 3px 0; }
+.ws-links li.closed a { color: var(--muted); text-decoration: line-through; }
+.ws-rel { margin-inline-end: 6px; color: var(--muted); font-size: 0.8125rem; }
+.ws-status { padding: 1px 8px; border-radius: 9px; background: var(--sunken); color: var(--muted); font-size: 0.75rem; }
+.ws-comment { padding-block: 10px; border-block-start: 1px solid var(--line); }
+.ws-comment-head { margin: 0; font-size: 0.8125rem; }
+.ws-comment-head time, .ws-history time { margin-inline-start: 6px; color: var(--muted); }
+.ws-comment-form { margin-block-start: 6px; }
+.ws-history { font-size: 0.8125rem; }
+.ws-history summary { cursor: pointer; font-weight: 600; }
+.ws-history p { margin: 10px 0 2px; }
+.ws-history ul { margin: 0; padding-inline-start: 20px; }
+
+/* ---- 本文（Markdown などの表示） */
+.wiki > :first-child { margin-block-start: 0; }
+.wiki > :last-child { margin-block-end: 0; }
+.wiki p, .wiki ul, .wiki ol, .wiki pre, .wiki table, .wiki blockquote { margin-block: 0 0.7em; }
+.wiki h1, .wiki h2 { margin-block: 0.2em 0.4em; font-size: 1rem; }
+.wiki h3, .wiki h4, .wiki h5, .wiki h6 { margin-block: 0.8em 0.3em; font-size: 0.9375rem; }
+.wiki ul, .wiki ol { padding-inline-start: 1.6em; }
+.wiki li > ul, .wiki li > ol { margin-block-end: 0; }
+.wiki .contains-task-list { padding-inline-start: 0.2em; list-style: none; }
+.wiki li .contains-task-list { padding-inline-start: 1.4em; }
+.wiki .task-list-item-checkbox { inline-size: 15px; block-size: 15px; margin: 0 8px 0 0; vertical-align: -2px; accent-color: var(--accent); }
+.ws-section[data-check] .task-list-item-checkbox { cursor: pointer; }
+.wiki a.wiki-anchor { display: none; }
+.wiki code { padding: 1px 5px; border-radius: 4px; background: var(--sunken); font: 0.92em ui-monospace, "Noto Sans Mono CJK JP", monospace; }
+.wiki pre { padding: 10px 12px; border-radius: 6px; background: var(--sunken); overflow-x: auto; overflow-wrap: normal; }
+.wiki .pre-wrapper { position: relative; }
+.wiki .copy-pre-content-link { position: absolute; inset-block-start: 6px; inset-inline-end: 8px; opacity: 0.6; }
+.wiki .copy-pre-content-link:is(:hover, :focus) { opacity: 1; }
+.wiki pre code { padding: 0; background: none; }
+.wiki blockquote { margin-inline: 0; padding-inline-start: 12px; border-inline-start: 3px solid var(--line); color: var(--muted); }
+.wiki table { display: block; inline-size: fit-content; max-inline-size: 100%; overflow-x: auto; border-collapse: collapse; }
+.wiki th, .wiki td { padding: 4px 10px; border: 1px solid var(--line); }
+.wiki th { background: var(--sunken); }
+.wiki img { max-inline-size: 100%; }
+.wiki a.issue.closed { text-decoration: line-through; }
+.syntaxhl :is(.k, .kd, .kn, .kr, .kt, .nt) { color: var(--accent); }
+.syntaxhl :is(.s, .s1, .s2, .sb, .sr, .m, .mi, .mf) { color: var(--ok); }
+.syntaxhl :is(.c, .c1, .cm, .cp) { color: var(--muted); }
+.syntaxhl .gi { color: var(--ok); }
+.syntaxhl .gd { color: var(--bad); }
+
+@media (max-width: 860px) {
+  .ws-shell { grid-template-columns: minmax(0, 1fr); }
+  .ws-side { position: fixed; inset-block: 0; inset-inline-start: 0; z-index: 45; inline-size: min(280px, 84vw); visibility: hidden; transform: translateX(-100%); box-shadow: 8px 0 28px rgb(0 0 0 / 25%); }
+  .ws-side.open { visibility: visible; transform: none; }
+  #ws-menu { display: inline-flex; align-items: center; justify-content: center; }
+  .ws-bar { padding: 10px 12px; }
+  .ws-filters { margin-inline-start: 0; inline-size: 100%; }
+  .ws-filters input { flex: 1 1 100%; }
+  .ws-filters select { flex: 1 1 30%; min-inline-size: 0; }
+  .kanban-board { padding-inline: 12px; scroll-snap-type: x proximity; }
+  .kanban-column { flex-basis: 82vw; scroll-snap-align: center; }
+  .ws-panel { inline-size: 100%; border: 0; }
+  .ws-issue { padding-inline: 16px; }
+  .ws-issue-body { grid-template-columns: minmax(0, 1fr); }
+  .ws-fields { order: -1; display: grid; grid-template-columns: 7em minmax(0, 1fr); gap: 6px 10px; align-items: center; }
+  .ws-fields dd { margin: 0; }
+  input, select, textarea { font-size: 16px; }
+}
+@media print {
+  .ws-side, .ws-filters { display: none; }
+  .ws-shell, .ws-main { display: block; block-size: auto; }
+}
