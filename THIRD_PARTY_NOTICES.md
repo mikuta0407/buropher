@@ -88,7 +88,7 @@ Loaded before Redmine's own translations, exactly as Redmine does at runtime.
 |---|---|---|
 | [Rouge](https://github.com/rouge-ruby/rouge) 5.1.0 — syntax highlighting lexers and regex-lexer engine, ported from Ruby to Go | MIT (c) 2012 Jeanine Adkisson and contributors | `internal/textformat/highlight/rouge*.go` (header: `GPL-2.0-or-later AND MIT`), generator `tools/gen-rouge-lexers.rb`, language list `web/templates/help/wiki_syntax/code_highlighting_languages.tsv` |
 | [libxml2](https://gitlab.gnome.org/GNOME/libxml2) 2.13.9 — HTML parser/serializer behavior of `HTMLparser.c` / `HTMLtree.c` (as used by Nokogiri) ported to Go, HTML entity table | MIT (c) Daniel Veillard | `internal/textformat/htmldom/` (header: `GPL-2.0-or-later AND MIT`) |
-| [golang.org/x/net/html](https://pkg.go.dev/golang.org/x/net/html) v0.58.0 — HTML5 tokenizer/parser, forked and modified to reproduce `Nokogiri::HTML5` (gumbo) parsing used by Redmine 7.0's `Loofah.html5_fragment` | BSD-3-Clause (c) 2009 The Go Authors | `internal/textformat/htmldom/internal/h5/` (header: `BSD-3-Clause AND GPL-2.0-or-later`, license text in that directory) |
+| [golang.org/x/net/html](https://pkg.go.dev/golang.org/x/net/html) v0.65.0 — HTML5 tokenizer/parser, forked and modified to reproduce `Nokogiri::HTML5` (gumbo) parsing used by Redmine 7.0's `Loofah.html5_fragment` | BSD-3-Clause (c) 2009 The Go Authors | `internal/textformat/htmldom/internal/h5/` (header: `BSD-3-Clause AND GPL-2.0-or-later`, license text in that directory) |
 | [Loofah](https://github.com/flavorjones/loofah), [rails-html-sanitizer](https://github.com/rails/rails-html-sanitizer), [Nokogiri](https://nokogiri.org/) — sanitizer and HTML handling behavior reproduced (not copied) | MIT | `internal/textformat/sanitize/`, `internal/view/rails/sanitize.go`, `internal/mail/inline.go`, `internal/mailhandler/htmltext.go` |
 | RedCloth 3.0.4 (as modified in Redmine's `redcloth3.rb`) | BSD (c) 2004 why the lucky stiff | `internal/textformat/textile/redcloth3.go` |
 | [comrak](https://github.com/kivikakk/comrak) via [commonmarker](https://github.com/gjtorikian/commonmarker) 2.8.3 — CommonMark/GFM output reproduced on top of goldmark (behavior, not code) | BSD-2-Clause (comrak), MIT (commonmarker) | `internal/textformat/commonmark/` |
@@ -127,7 +127,7 @@ detected from each module's LICENSE file in the module cache.
 | github.com/emersion/go-sasl | v0.0.0-20241020182733-b788ff22d5a6 | MIT |
 | github.com/go-asn1-ber/asn1-ber | v1.5.8 | MIT |
 | github.com/go-chi/chi/v5 | v5.3.2 | MIT |
-| github.com/go-jose/go-jose/v4 | v4.1.5 | Apache-2.0 |
+| github.com/go-jose/go-jose/v4 | v4.1.6 | Apache-2.0 |
 | github.com/go-ldap/ldap/v3 | v3.4.14 | MIT |
 | github.com/go-pdf/fpdf | v0.9.0 | MIT |
 | github.com/go-sql-driver/mysql | v1.10.0 | MPL-2.0 |
@@ -139,7 +139,7 @@ detected from each module's LICENSE file in the module cache.
 | github.com/jackc/pgx/v5 | v5.11.0 | MIT |
 | github.com/jackc/puddle/v2 | v2.2.2 | MIT |
 | github.com/jmoiron/sqlx | v1.4.0 | MIT |
-| github.com/klauspost/compress | v1.19.2 | Apache-2.0 (with BSD-3-Clause / MIT parts) |
+| github.com/klauspost/compress | v1.20.2 | Apache-2.0 (with BSD-3-Clause / MIT parts) |
 | github.com/lann/builder | v0.0.0-20180802200727-47ae307949d0 | MIT |
 | github.com/lann/ps | v0.0.0-20150810152359-62de8c46ede0 | MIT |
 | github.com/Masterminds/squirrel | v1.5.4 | MIT |
@@ -150,13 +150,13 @@ detected from each module's LICENSE file in the module cache.
 | github.com/sethvargo/go-retry | v0.4.0 | Apache-2.0 |
 | github.com/shopspring/decimal | v1.4.0 | MIT |
 | github.com/yuin/goldmark | v1.8.6 | MIT |
-| golang.org/x/crypto | v0.57.0 | BSD-3-Clause |
+| golang.org/x/crypto | v0.61.0 | BSD-3-Clause |
 | golang.org/x/image | v0.26.0 | BSD-3-Clause |
-| golang.org/x/net | v0.58.0 | BSD-3-Clause |
+| golang.org/x/net | v0.65.0 | BSD-3-Clause |
 | golang.org/x/oauth2 | v0.37.0 | BSD-3-Clause |
-| golang.org/x/sync | v0.23.0 | BSD-3-Clause |
-| golang.org/x/sys | v0.48.0 | BSD-3-Clause |
-| golang.org/x/text | v0.42.0 | BSD-3-Clause |
+| golang.org/x/sync | v0.25.0 | BSD-3-Clause |
+| golang.org/x/sys | v0.51.0 | BSD-3-Clause |
+| golang.org/x/text | v0.45.0 | BSD-3-Clause |
 | gopkg.in/yaml.v3 | v3.0.1 | MIT AND Apache-2.0 |
 | go.uber.org/multierr | v1.11.0 | MIT |
 | go.yaml.in/yaml/v3 | v3.0.5 | MIT AND Apache-2.0 |
