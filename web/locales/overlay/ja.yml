@@ -23,6 +23,7 @@ ja:
       label_skip: "本文へ移動"
       label_detail: "チケットの詳細"
       label_narrow: "題名・番号で絞り込む"
+      label_narrow_projects: "プロジェクトを名前で絞り込む"
       label_mine: "自分"
       label_unassigned: "担当者なし"
       label_milestone: "マイルストーン"

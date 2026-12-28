@@ -92,11 +92,24 @@ func (a *App) kanbanQuery(c *Req) (*query.Query, *query.Env, error) {
 	return q, env, nil
 }
 
+// kanbanTrackers はボードで使うトラッカー。プロジェクト（子を含む）、横断ボードなら見えるプロジェクトのもの。
+func (a *App) kanbanTrackers(c *Req) ([]*domain.Tracker, error) {
+	visible := ""
+	if c.Project == nil {
+		cond, err := c.Authz().AllowedToCondition(c.Ctx(), "view_issues", issueVisOpts(), nil)
+		if err != nil {
+			return nil, err
+		}
+		visible = "(" + cond + ") AND projects.status = " + strconv.Itoa(domain.ProjectStatusActive)
+	}
+	return repository.RolledUpTrackers(c.Ctx(), a.DB, c.Project, a.Settings.Bool("display_subprojects_issues"), visible)
+}
+
 // kanbanStatuses は列にするステータス。プロジェクト（子を含む）のトラッカーのワークフローで使うものと、
 // 該当するチケットがあるもの。ステータスのフィルタに合わないものは除く。
 func (a *App) kanbanStatuses(c *Req, q *query.Query, l *issueLookup, counts map[int64]int64) ([]*domain.IssueStatus, error) {
 	ctx := c.Ctx()
-	trackers, err := repository.RolledUpTrackers(ctx, a.DB, c.Project, a.Settings.Bool("display_subprojects_issues"), "")
+	trackers, err := a.kanbanTrackers(c)
 	if err != nil {
 		return nil, err
 	}
@@ -146,10 +159,10 @@ func kanbanListURL(p *domain.Project, q *query.Query, statusID int64) string {
 			v.Add("v["+k+"][]", x)
 		}
 	}
-	return "/projects/" + p.Identifier + "/issues?" + v.Encode()
+	return issuesPath(p) + "?" + v.Encode()
 }
 
-// kanbanCards は行をカードにする。board はボードのプロジェクトの id。
+// kanbanCards は行をカードにする。board はボードのプロジェクトの id（横断ボードは 0）。
 func (a *App) kanbanCards(c *Req, l *issueLookup, rows []*query.IssueRow, board int64) []*kanbanCard {
 	var pids []int64
 	for _, r := range rows {
@@ -207,6 +220,10 @@ func (a *App) kanbanColumns(c *Req, q *query.Query, l *issueLookup) ([]*kanbanCo
 	if err != nil {
 		return nil, err
 	}
+	board := int64(0)
+	if c.Project != nil {
+		board = c.Project.ID
+	}
 	var out []*kanbanColumn
 	for _, s := range statuses {
 		col := &kanbanColumn{ID: s.ID, Name: s.Name, Closed: s.IsClosed, Count: counts[s.ID], ListURL: kanbanListURL(c.Project, q, s.ID)}
@@ -221,7 +238,7 @@ func (a *App) kanbanColumns(c *Req, q *query.Query, l *issueLookup) ([]*kanbanCo
 			if err != nil {
 				return nil, err
 			}
-			col.Cards = a.kanbanCards(c, l, rows, c.Project.ID)
+			col.Cards = a.kanbanCards(c, l, rows, board)
 			col.More = max(col.Count-int64(len(rows)), 0)
 		}
 		out = append(out, col)

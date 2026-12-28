@@ -77,8 +77,12 @@ func andConds(conds ...string) string {
 func RolledUpTrackers(ctx context.Context, q db.Queryer, p *domain.Project, withSubprojects bool, visible string) ([]*domain.Tracker, error) {
 	// Rails は rolled_up_trackers と visible の joins(:projects) を 1 つの結合にまとめるため、
 	// 両方の条件は同じプロジェクト行に対して評価される（EXISTS の相関サブクエリで表す）。
-	scope := "projects.id = " + strconv.FormatInt(p.ID, 10)
-	if withSubprojects {
+	// p が nil なら全てのプロジェクト（buropher の拡張。可視性は visible で絞る）。
+	scope := "1=1"
+	if p != nil {
+		scope = "projects.id = " + strconv.FormatInt(p.ID, 10)
+	}
+	if p != nil && withSubprojects {
 		scope = "projects.id IN (SELECT descendant_id FROM project_closure WHERE ancestor_id = " + strconv.FormatInt(p.ID, 10) + ")"
 	}
 	where := `EXISTS (SELECT 1 FROM project_trackers JOIN projects ON projects.id = project_trackers.project_id

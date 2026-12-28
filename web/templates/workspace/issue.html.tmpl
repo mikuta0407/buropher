@@ -3,6 +3,7 @@
 <article class="ws-issue" data-id="{{$r.ID}}" data-url="{{$p.URL}}" data-lock="{{$p.LockVersion}}">
 <header class="ws-issue-head">
   <span class="ws-issue-id">{{$m.Tracker.Name}} #{{$r.ID}}</span>
+  {{with $p.Project}}<a href="{{url_path (printf "/projects/%s/workspace" .Identifier)}}">{{.Name}}</a>{{end}}
   <a href="{{url_path (printf "/issues/%d" $r.ID)}}" class="ws-original">{{l "buropher.workspace.label_open_original"}}</a>
   <button type="button" class="ws-icon ws-close" aria-label="{{l "button_close"}}">×</button>
 </header>

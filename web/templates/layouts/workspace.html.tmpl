@@ -23,30 +23,33 @@
 <a class="ws-skip" href="#ws-main">{{l "buropher.workspace.label_skip"}}</a>
 <div class="ws-shell">
   <aside class="ws-side" id="ws-side">
-    <div class="ws-side-head">
-      <label class="ws-visually-hidden" for="ws-project">{{l "label_project"}}</label>
-      <select id="ws-project">
-        {{range .Projects}}<option value="{{url_path (printf "/projects/%s/workspace" .Identifier)}}"{{if eq .ID $.Project.ID}} selected{{end}}>{{.Name}}</option>{{end}}
-      </select>
-    </div>
-    <form class="ws-search" action="{{url_path (printf "%s/search" .Path)}}" method="get" role="search">
+    {{$nav := .Nav}}
+    <form class="ws-search" action="{{url_path (printf "%s/search" $nav.Path)}}" method="get" role="search">
       {{sprite_icon "search"}}
       <input type="search" name="q" aria-label="{{l "label_search"}}" placeholder="{{l "label_search"}}">
     </form>
-    <nav aria-label="{{l "buropher.workspace.label"}}">
-      <a class="current" aria-current="page" href="{{url_path (printf "%s/workspace" .Path)}}">{{sprite_icon "apps"}}{{l "project_module_kanban"}}</a>
+    <nav class="ws-projects" id="ws-projects" aria-label="{{l "label_project_plural"}}" data-counts="{{url_path "/workspace/counts"}}">
+      <a{{if $nav.All}} class="current" aria-current="page"{{end}} href="{{url_path "/workspace/all"}}" data-project="all">{{sprite_icon "apps"}}<span class="ws-name">{{l "label_project_all"}}</span> <span class="ws-count">{{$nav.Count}}</span></a>
+      {{if gt $nav.Total 8}}<input type="search" id="ws-project-filter" aria-label="{{l "buropher.workspace.label_narrow_projects"}}" placeholder="{{l "buropher.workspace.label_narrow_projects"}}">{{end}}
+      {{partial "workspace/projects" (dict "projects" $nav.Projects)}}
+    </nav>
+    <nav aria-label="{{l "buropher.workspace.label_original"}}">
       <h2>{{l "buropher.workspace.label_original"}}</h2>
-      <a href="{{url_path (printf "%s/issues" .Path)}}">{{sprite_icon "list"}}{{l "label_issue_plural"}}</a>
-      <a href="{{url_path (printf "%s/roadmap" .Path)}}">{{sprite_icon "package"}}{{l "buropher.workspace.label_milestone"}}</a>
-      {{if .Wiki}}<a href="{{url_path (printf "%s/wiki" .Path)}}">{{sprite_icon "wiki-page"}}{{l "label_wiki"}}</a>{{end}}
-      <a href="{{url_path .Path}}">{{sprite_icon "project"}}{{l "label_overview"}}</a>
-      {{if .Settings}}<a href="{{url_path (printf "%s/settings" .Path)}}">{{sprite_icon "settings"}}{{l "label_settings"}}</a>{{end}}
+      <a href="{{url_path (printf "%s/issues" $nav.Path)}}">{{sprite_icon "list"}}{{l "label_issue_plural"}}</a>
+      {{if $nav.All}}
+      <a href="{{url_path "/projects"}}">{{sprite_icon "projects"}}{{l "label_project_plural"}}</a>
+      {{else}}
+      <a href="{{url_path (printf "%s/roadmap" $nav.Path)}}">{{sprite_icon "package"}}{{l "buropher.workspace.label_milestone"}}</a>
+      {{if $nav.Wiki}}<a href="{{url_path (printf "%s/wiki" $nav.Path)}}">{{sprite_icon "wiki-page"}}{{l "label_wiki"}}</a>{{end}}
+      <a href="{{url_path $nav.Path}}">{{sprite_icon "project"}}{{l "label_overview"}}</a>
+      {{if $nav.Settings}}<a href="{{url_path (printf "%s/settings" $nav.Path)}}">{{sprite_icon "settings"}}{{l "label_settings"}}</a>{{end}}
+      {{end}}
     </nav>
     <div class="ws-side-foot">
       <button type="button" id="ws-theme">{{sprite_icon "bulb"}}{{l "buropher.workspace.label_theme"}}</button>
       {{if logged}}
       {{form_tag "/workspace/default" (hash "method" "post" "id" "ws-home-form")}}
-        <label><input type="checkbox" name="on" value="1" id="ws-home"{{if .Home}} checked{{end}}> {{l "buropher.workspace.label_home"}}</label>
+        <label><input type="checkbox" name="on" value="1" id="ws-home"{{if $nav.Home}} checked{{end}}> {{l "buropher.workspace.label_home"}}</label>
         <noscript><button type="submit">{{l "button_save"}}</button></noscript>
       {{end_form}}
       <a href="{{url_path "/my/account"}}">{{sprite_icon "user"}}{{user_name current_user}}</a>

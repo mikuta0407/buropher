@@ -13,6 +13,10 @@
     var seq = 0; // 後から開いたものだけを表示する
     var timer = 0;
 
+    // 保存できない環境では、この画面だけで使う
+    function read(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+    function store(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* 覚えない */ } }
+
     function notify(kind, text) {
       clearTimeout(timer);
       message.textContent = '';
@@ -55,6 +59,7 @@
       document.dispatchEvent(new CustomEvent('kanban:replace', { detail: { id: id, html: html } }));
       narrow();
       markSelected();
+      recount();
     }
 
     // ---- 詳細
@@ -155,6 +160,7 @@
         return request(issue().dataset.url, 'PUT', params).then(function (data) {
           if (data.gone) {
             cardOf(id)?.remove();
+            recount();
             if (current() === id) { panel.replaceChildren(); panel.hidden = true; history.pushState({}, '', pageURL(null)); }
             notify('notice', panel.dataset.gone);
             return data;
@@ -268,6 +274,7 @@
     });
     document.addEventListener('kanban:moved', function (e) {
       narrow();
+      recount();
       if (current() === String(e.detail.id)) open(e.detail.id, false);
     });
 
@@ -279,7 +286,12 @@
       if (!add && !cancel) return;
       var form = e.target.closest('.kanban-column').querySelector('.ws-new');
       form.hidden = cancel || !form.hidden;
-      if (!form.hidden) form.subject.focus();
+      if (!form.hidden) {
+        // 前に選んだ追加先
+        var last = read('workspace-target');
+        if (form.project && Array.from(form.project.options).some(function (o) { return o.value === last; })) form.project.value = last;
+        form.subject.focus();
+      }
       else form.closest('.kanban-column').querySelector('.ws-add').focus();
     });
     board?.addEventListener('submit', function (e) {
@@ -287,9 +299,11 @@
       e.preventDefault();
       var button = form.querySelector('[type="submit"]');
       button.disabled = true;
-      request(board.dataset.create, 'POST', new URLSearchParams({ subject: form.subject.value.replace(/\s*\n\s*/g, ' ').trim(),
+      var project = form.project && form.project.value;
+      if (project) store('workspace-target', project);
+      request(project || board.dataset.create, 'POST', new URLSearchParams({ subject: form.subject.value.replace(/\s*\n\s*/g, ' ').trim(),
         status_id: form.closest('.kanban-column').dataset.status })).then(function (data) {
-        form.reset();
+        form.subject.value = '';
         if (data.gone) { notify('notice', panel.dataset.gone); return; }
         putCard(data.card, data.id);
         notify('notice', data.title);
@@ -308,7 +322,8 @@
       if (!board) return;
       var words = text.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
       board.querySelectorAll('.kanban-card').forEach(function (c) {
-        var s = ('#' + c.dataset.id + ' ' + c.querySelector('.kanban-card-subject').textContent).toLowerCase();
+        var s = ('#' + c.dataset.id + ' ' + c.querySelector('.kanban-card-subject').textContent + ' ' +
+          (c.querySelector('.kanban-card-project')?.textContent || '')).toLowerCase();
         c.hidden = !words.every(function (w) { return s.includes(w); });
       });
     }
@@ -327,18 +342,53 @@
 
     // ---- 外枠
 
-    document.getElementById('ws-project').addEventListener('change', function (e) { location.href = e.target.value; });
+    // 件数は変えるたびに読み直す（続けて変えたときは最後の 1 回だけ）
+    var projects = document.getElementById('ws-projects');
+    var counting = 0;
+    function recount() {
+      clearTimeout(counting);
+      counting = setTimeout(function () {
+        request(projects.dataset.counts, 'GET').then(function (data) {
+          projects.querySelectorAll('a[data-project]').forEach(function (a) {
+            if (a.dataset.project in data) a.querySelector('.ws-count').textContent = data[a.dataset.project];
+          });
+        }).catch(function () { /* 件数は次に開いたときに合う */ });
+      }, 300);
+    }
+
+    // 開いたサブプロジェクトを覚える。今のプロジェクトの親は常に開いて出す
+    var opened = (read('workspace-open') || '').split(',').filter(Boolean);
+    projects.querySelectorAll('.ws-toggle').forEach(function (b) {
+      if (opened.includes(b.dataset.id)) b.setAttribute('aria-expanded', 'true');
+    });
+    projects.addEventListener('click', function (e) {
+      var b = e.target.closest('.ws-toggle');
+      if (!b) return;
+      var on = b.getAttribute('aria-expanded') !== 'true';
+      b.setAttribute('aria-expanded', String(on));
+      opened = opened.filter(function (id) { return id !== b.dataset.id; }).concat(on ? [b.dataset.id] : []);
+      store('workspace-open', opened.join(','));
+    });
+    document.getElementById('ws-project-filter')?.addEventListener('input', function (e) {
+      var w = e.target.value.trim().toLowerCase();
+      projects.classList.toggle('narrowed', !!w);
+      Array.from(projects.querySelectorAll('li')).reverse().forEach(function (li) {
+        li.hidden = !!w && !li.dataset.name.toLowerCase().includes(w) && !li.querySelector('li:not([hidden])');
+      });
+    });
+    projects.querySelector('.current')?.scrollIntoView({ block: 'nearest' });
+
     document.getElementById('ws-theme').addEventListener('click', function () {
       var t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
       document.documentElement.dataset.theme = t;
-      try { localStorage.setItem('workspace-theme', t); } catch (e) { /* この画面だけ変える */ }
+      store('workspace-theme', t);
     });
     document.getElementById('ws-home')?.addEventListener('change', function (e) { e.target.form.submit(); });
     var menu = document.getElementById('ws-menu');
     function toggleSide(on) {
       side.classList.toggle('open', on);
       menu.setAttribute('aria-expanded', String(on));
-      if (on) side.querySelector('select').focus();
+      if (on) (projects.querySelector('.current') || projects.querySelector('a')).focus();
     }
     menu.addEventListener('click', function (e) { e.stopPropagation(); toggleSide(!side.classList.contains('open')); });
     document.addEventListener('click', function (e) { if (side.classList.contains('open') && !side.contains(e.target)) toggleSide(false); });

@@ -1,0 +1,11 @@
+<ul>
+{{range $p := .projects}}
+  <li{{if $p.Closed}} class="closed"{{end}} data-name="{{$p.Name}}">
+    <div class="ws-project">
+      {{if $p.Children}}<button type="button" class="ws-icon ws-toggle" data-id="{{$p.ID}}" aria-expanded="{{if $p.Open}}true{{else}}false{{end}}" aria-label="{{$p.Name}}: {{l "label_subproject_plural"}}">›</button>{{end}}
+      <a{{if $p.Current}} class="current" aria-current="page"{{end}} href="{{url_path (printf "/projects/%s/workspace" $p.Identifier)}}" data-project="{{$p.ID}}"><span class="ws-name">{{$p.Name}}</span> <span class="ws-count">{{$p.Count}}</span></a>
+    </div>
+    {{if $p.Children}}{{partial "workspace/projects" (dict "projects" $p.Children)}}{{end}}
+  </li>
+{{end}}
+</ul>

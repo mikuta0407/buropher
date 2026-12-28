@@ -25,6 +25,7 @@ en:
       label_skip: "Skip to content"
       label_detail: "Issue details"
       label_narrow: "Narrow by subject or number"
+      label_narrow_projects: "Narrow projects by name"
       label_mine: "Me"
       label_unassigned: "Unassigned"
       label_milestone: "Milestone"

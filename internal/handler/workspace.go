@@ -31,8 +31,11 @@ var WorkspaceController = &Controller{Name: "workspace"}
 
 // 個人設定（user_preferences.extra）のキー。
 const (
-	prefWorkspaceProject = "workspace_project" // 最後に開いたプロジェクトの id
+	prefWorkspaceProject = "workspace_project" // 最後に開いたプロジェクトの id。横断ボードなら workspaceAll
 )
+
+// workspaceAll は「すべてのプロジェクト」を表す値。
+const workspaceAll = "all"
 
 func (a *App) routesWorkspace(r Router) {
 	project := Before(func(c *Req) {
@@ -42,6 +45,8 @@ func (a *App) routesWorkspace(r Router) {
 		}
 	})
 	a.Handle(r, http.MethodGet, "/workspace", WorkspaceController, "index", a.WorkspaceIndex)
+	a.Handle(r, http.MethodGet, "/workspace/all", WorkspaceController, "all", a.WorkspaceBoard)
+	a.Handle(r, http.MethodGet, "/workspace/counts", WorkspaceController, "counts", a.WorkspaceCounts)
 	a.Handle(r, http.MethodPost, "/workspace/default", WorkspaceController, "default", a.WorkspaceDefault, RequireLogin())
 	a.Handle(r, http.MethodGet, "/projects/{project_id}/workspace", WorkspaceController, "board", a.WorkspaceBoard, project)
 	a.Handle(r, http.MethodPost, "/projects/{project_id}/workspace", WorkspaceController, "create", a.WorkspaceCreate, project)
@@ -65,7 +70,113 @@ func (a *App) workspaceProjects(c *Req) ([]*domain.Project, error) {
 	return ps, nil
 }
 
-// WorkspaceIndex は最後に開いたプロジェクトへ移る（GET /workspace）。
+// workspaceProject はサイドバーのプロジェクト 1 つ。
+type workspaceProject struct {
+	*domain.Project
+	Count    int64 // 未完了のチケット（ボードに出るものと同じ範囲）
+	Current  bool
+	Open     bool // 子を開いて出す
+	Children []*workspaceProject
+}
+
+// workspaceNav はサイドバーの内容。
+type workspaceNav struct {
+	All      bool // 横断ボードを開いている
+	Count    int64
+	Projects []*workspaceProject
+	Total    int // プロジェクトの数（多いときだけ、名前で絞る欄を出す）
+	// 元の画面へのリンク
+	Path           string // プロジェクトの URL。横断ボードなら空
+	Wiki, Settings bool
+	Home           bool
+}
+
+// newWorkspaceNav はプロジェクトの木と未完了の件数を作る。子プロジェクトのチケットも出す設定なら、親の件数に子の分を含める。
+func (a *App) newWorkspaceNav(c *Req, ps []*domain.Project) (*workspaceNav, error) {
+	env, err := query.NewEnv(c.Ctx(), a.DB, c.User, a.Settings)
+	if err != nil {
+		return nil, err
+	}
+	env.L, env.Now = c.Loc, a.now
+	q, err := query.New(c.Ctx(), env, query.KindIssue, nil)
+	if err != nil {
+		return nil, err
+	}
+	q.Filters = query.NewFilters()
+	q.Filters.Set("status_id", query.Filter{Operator: "o", Values: []string{""}})
+	q.GroupBy = "project"
+	counts, err := q.ResultCountByGroup(c.Ctx())
+	if err != nil {
+		return nil, err
+	}
+	nav := &workspaceNav{All: c.Project == nil, Total: len(ps), Home: c.Pref().WorkspaceHome}
+	byID := make(map[int64]*workspaceProject, len(ps))
+	for _, p := range ps {
+		w := &workspaceProject{Project: p, Count: counts[query.GroupKey{Value: strconv.FormatInt(p.ID, 10)}],
+			Current: c.Project != nil && c.Project.ID == p.ID}
+		byID[p.ID] = w
+		if p.Active() {
+			nav.Count += w.Count
+		}
+	}
+	for _, p := range ps {
+		w := byID[p.ID]
+		if p.ParentID != nil && byID[*p.ParentID] != nil {
+			parent := byID[*p.ParentID]
+			parent.Children = append(parent.Children, w)
+		} else {
+			nav.Projects = append(nav.Projects, w)
+		}
+	}
+	rollUp := a.Settings.Bool("display_subprojects_issues")
+	var walk func(w *workspaceProject) bool
+	walk = func(w *workspaceProject) bool {
+		for _, ch := range w.Children {
+			if walk(ch) {
+				w.Open = true
+			}
+			if rollUp {
+				w.Count += ch.Count
+			}
+		}
+		return w.Open || w.Current
+	}
+	for _, w := range nav.Projects {
+		walk(w)
+	}
+	if c.Project != nil {
+		nav.Path = "/projects/" + c.Project.Identifier
+		nav.Wiki = c.AllowedTo(domain.Perm("view_wiki_pages"), c.Project)
+		nav.Settings = c.AllowedTo(domain.ControllerAction("projects", "settings"), c.Project)
+	}
+	return nav, nil
+}
+
+// WorkspaceCounts はサイドバーの件数だけを返す（GET /workspace/counts）。チケットを変えた後の表示の更新用。
+func (a *App) WorkspaceCounts(c *Req) {
+	ps, err := a.workspaceProjects(c)
+	if err != nil {
+		a.internalError(c, "workspace projects", err)
+		return
+	}
+	nav, err := a.newWorkspaceNav(c, ps)
+	if err != nil {
+		a.internalError(c, "workspace counts", err)
+		return
+	}
+	out := map[string]int64{workspaceAll: nav.Count}
+	var walk func(ws []*workspaceProject)
+	walk = func(ws []*workspaceProject) {
+		for _, w := range ws {
+			out[strconv.FormatInt(w.ID, 10)] = w.Count
+			walk(w.Children)
+		}
+	}
+	walk(nav.Projects)
+	c.writeKanbanJSON(http.StatusOK, out)
+}
+
+// WorkspaceIndex は最後に開いたボードへ移る。まだ無ければ、全てのプロジェクトのボードを開く（GET /workspace）。
 func (a *App) WorkspaceIndex(c *Req) {
 	ps, err := a.workspaceProjects(c)
 	if err != nil {
@@ -80,7 +191,10 @@ func (a *App) WorkspaceIndex(c *Req) {
 		c.Redirect("/projects")
 		return
 	}
-	target := ps[0]
+	target := "/workspace/all"
+	if len(ps) == 1 {
+		target = "/projects/" + ps[0].Identifier + "/workspace"
+	}
 	if c.User.Logged() {
 		last, err := repository.UserPrefExtra(c.Ctx(), a.DB, c.User.ID, prefWorkspaceProject)
 		if err != nil {
@@ -89,11 +203,11 @@ func (a *App) WorkspaceIndex(c *Req) {
 		}
 		for _, p := range ps {
 			if rails.ToS(last) == strconv.FormatInt(p.ID, 10) {
-				target = p
+				target = "/projects/" + p.Identifier + "/workspace"
 			}
 		}
 	}
-	c.Redirect("/projects/" + target.Identifier + "/workspace")
+	c.Redirect(target)
 }
 
 // WorkspaceDefault は「ホームの代わりにこの画面を開く」の設定（POST /workspace/default）。
@@ -105,12 +219,15 @@ func (a *App) WorkspaceDefault(c *Req) {
 	c.RedirectBackOrDefault("/workspace", true)
 }
 
-// rememberWorkspaceProject は最後に開いたプロジェクトを覚える。
+// rememberWorkspaceProject は最後に開いたボードを覚える。
 func (a *App) rememberWorkspaceProject(c *Req) error {
 	if !c.User.Logged() {
 		return nil
 	}
-	id := strconv.FormatInt(c.Project.ID, 10)
+	id := workspaceAll
+	if c.Project != nil {
+		id = strconv.FormatInt(c.Project.ID, 10)
+	}
 	last, err := repository.UserPrefExtra(c.Ctx(), a.DB, c.User.ID, prefWorkspaceProject)
 	if err != nil || rails.ToS(last) == id {
 		return err
@@ -181,7 +298,7 @@ func (a *App) workspaceFilters(c *Req, q *query.Query, l *issueLookup, blank *is
 	assignee = append(assignee, workspaceOption{Value: "none", Label: c.L("buropher.workspace.label_unassigned")})
 	add("assignee", "assigned_to_id", c.L("field_assigned_to"), assignee)
 
-	trackers, err := repository.RolledUpTrackers(ctx, a.DB, c.Project, a.Settings.Bool("display_subprojects_issues"), "")
+	trackers, err := a.kanbanTrackers(c)
 	if err != nil {
 		return nil, err
 	}
@@ -191,6 +308,25 @@ func (a *App) workspaceFilters(c *Req, q *query.Query, l *issueLookup, blank *is
 			opts = append(opts, workspaceOption{Value: strconv.FormatInt(t.ID, 10), Label: t.Name})
 		}
 		add("tracker", "tracker_id", c.L("field_tracker"), opts)
+	}
+	if c.Project == nil {
+		cond, err := c.Authz().AllowedToCondition(ctx, "view_issues", issueVisOpts(), nil)
+		if err != nil {
+			return nil, err
+		}
+		vs, err := repository.VersionsWhere(ctx, a.DB, "versions.status = 'open' AND projects.status = "+strconv.Itoa(domain.ProjectStatusActive)+" AND ("+cond+")")
+		if err != nil {
+			return nil, err
+		}
+		if len(vs) > 0 {
+			repository.SortVersions(vs)
+			opts := []workspaceOption{{Value: "none", Label: c.L("buropher.workspace.label_no_milestone")}}
+			for _, v := range vs {
+				opts = append(opts, workspaceOption{Value: strconv.FormatInt(v.ID, 10), Label: v.ProjectName + " - " + v.Name})
+			}
+			add("milestone", "fixed_version_id", c.L("buropher.workspace.label_milestone"), opts)
+		}
+		return out, nil
 	}
 	if blank == nil {
 		if blank, err = l.issuesEnv().NewBlank(ctx); err != nil {
@@ -214,7 +350,33 @@ func (a *App) workspaceFilters(c *Req, q *query.Query, l *issueLookup, blank *is
 	return out, nil
 }
 
+// workspaceAddable は「＋」を出す列と、横断ボードでの追加先のプロジェクト。横断ボードでは、使えるステータスが
+// プロジェクトごとに違うため、トラッカーの最初のステータスの列だけに出す。
+func (a *App) workspaceAddable(c *Req, env *issues.Env, blank *issues.Issue, ps []*domain.Project) (map[int64]bool, []*domain.Project, error) {
+	addable := map[int64]bool{}
+	if blank != nil {
+		ss, err := env.NewStatusesAllowedTo(c.Ctx(), blank, c.User, false)
+		for _, s := range ss {
+			addable[s.ID] = true
+		}
+		return addable, nil, err
+	}
+	if c.Project != nil {
+		return addable, nil, nil
+	}
+	targets := slices.DeleteFunc(slices.Clone(ps), func(p *domain.Project) bool { return !c.AllowedTo(domain.Perm("add_issues"), p) })
+	if len(targets) == 0 {
+		return addable, nil, nil
+	}
+	ts, err := a.kanbanTrackers(c)
+	for _, t := range ts {
+		addable[t.DefaultStatusID] = true
+	}
+	return addable, targets, err
+}
+
 // WorkspaceBoard はボード（GET /projects/:project_id/workspace）。?issue=<id> なら横に詳細を開いた状態で出す。
+// GET /workspace/all なら、見える全てのプロジェクトのチケットを 1 つのボードに出す。
 func (a *App) WorkspaceBoard(c *Req) {
 	q, _, err := a.kanbanQuery(c)
 	if err != nil {
@@ -230,8 +392,10 @@ func (a *App) WorkspaceBoard(c *Req) {
 	}
 	l := a.newIssueLookup(c)
 	env := l.issuesEnv()
-	blank, err := a.workspaceBlank(c, env)
-	if err != nil {
+	var blank *issues.Issue
+	if c.Project == nil {
+		q.Filters.Set("project.status", query.Filter{Operator: "=", Values: []string{strconv.Itoa(domain.ProjectStatusActive)}})
+	} else if blank, err = a.workspaceBlank(c, env); err != nil {
 		a.internalError(c, "new issue", err)
 		return
 	}
@@ -245,18 +409,17 @@ func (a *App) WorkspaceBoard(c *Req) {
 		a.internalError(c, "workspace board", err)
 		return
 	}
-	addable := map[int64]bool{}
-	if blank != nil {
-		ss, err := env.NewStatusesAllowedTo(c.Ctx(), blank, c.User, false)
-		if err != nil {
-			a.internalError(c, "allowed statuses", err)
-			return
-		}
-		for _, s := range ss {
-			addable[s.ID] = true
-		}
-	}
 	projects, err := a.workspaceProjects(c)
+	if err != nil {
+		a.internalError(c, "workspace projects", err)
+		return
+	}
+	addable, targets, err := a.workspaceAddable(c, env, blank, projects)
+	if err != nil {
+		a.internalError(c, "allowed statuses", err)
+		return
+	}
+	nav, err := a.newWorkspaceNav(c, projects)
 	if err != nil {
 		a.internalError(c, "workspace projects", err)
 		return
@@ -268,17 +431,20 @@ func (a *App) WorkspaceBoard(c *Req) {
 	filtered := slices.ContainsFunc(filters, func(f *workspaceFilter) bool {
 		return slices.ContainsFunc(f.Options, func(o workspaceOption) bool { return o.Selected })
 	})
+	title, path, board := c.L("label_project_all"), "/workspace/all", int64(0)
+	if c.Project != nil {
+		title, path, board = c.Project.Name, nav.Path+"/workspace", c.Project.ID
+	}
 	c.Render("workspace/board", map[string]any{
-		"Project":  c.Project,
-		"Projects": projects,
+		"Title":    title,
+		"Path":     path,
+		"BoardID":  board,
+		"Nav":      nav,
+		"Targets":  targets,
 		"Columns":  cols,
 		"Addable":  addable,
 		"Filters":  filters,
 		"Filtered": filtered,
-		"Path":     "/projects/" + c.Project.Identifier,
-		"Wiki":     c.AllowedTo(domain.Perm("view_wiki_pages"), c.Project),
-		"Settings": c.AllowedTo(domain.ControllerAction("projects", "settings"), c.Project),
-		"Home":     c.Pref().WorkspaceHome,
 	}, RenderOptions{Layout: "workspace"})
 }
 
@@ -359,6 +525,9 @@ func (p *workspacePanel) MissingSections() []string {
 	}
 	return out
 }
+
+// Project はチケットのプロジェクト。
+func (p *workspacePanel) Project() *domain.Project { return p.l.project(p.M.Row.ProjectID) }
 
 // Date は input type=date の値。
 func (p *workspacePanel) Date(attr string) string {
@@ -634,6 +803,15 @@ func (a *App) WorkspaceCreate(c *Req) {
 	}
 	if err := env.SafeAssign(ctx, iss, issues.Params{"subject": c.Params().String("subject"), "status_id": c.Params().String("status_id")}, c.User); err != nil {
 		a.internalError(c, "safe assign", err)
+		return
+	}
+	// 押した列のステータスで作れないときは、別の列に作らずに断る
+	if to, ok := c.Params().IntStrict("status_id"); ok && to != iss.StatusID {
+		name := "?"
+		if s, err := env.Status(ctx, to); err == nil && s != nil {
+			name = s.Name
+		}
+		c.kanbanError(http.StatusUnprocessableEntity, c.L("buropher.kanban.error_not_allowed", map[string]any{"status": name}))
 		return
 	}
 	saved, res, err := a.saveNewIssue(c, env, iss, nil)

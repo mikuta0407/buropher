@@ -125,6 +125,84 @@ func TestWorkspaceBoard(t *testing.T) {
 	}
 }
 
+func TestWorkspaceAll(t *testing.T) {
+	ts, d := newFixtureServer(t)
+	ctx := context.Background()
+	js := login(t, ts, "jsmith", "jsmith")
+	all := ts.URL + "/workspace/all"
+	count := func(cl *http.Client, key string) (n int) {
+		t.Helper()
+		_, body := get(t, cl, ts.URL+"/workspace/counts")
+		m := map[string]int{}
+		if err := json.Unmarshal([]byte(body), &m); err != nil {
+			t.Fatal(err)
+		}
+		n, ok := m[key]
+		if !ok {
+			return -1
+		}
+		return n
+	}
+
+	// 初めて開いたときは横断ボード
+	if res, _ := get(t, js, ts.URL+"/workspace"); !strings.HasSuffix(res.Header.Get("Location"), "/workspace/all") {
+		t.Errorf("first visit: %s", res.Header.Get("Location"))
+	}
+	res, body := get(t, js, all)
+	if res.StatusCode != 200 || !strings.Contains(body, `data-id="1" data-status="1"`) || !strings.Contains(body, `data-id="4"`) {
+		t.Fatalf("board: %d", res.StatusCode)
+	}
+	if !strings.Contains(body, `<div class="kanban-card-project">OnlineStore</div>`) || !strings.Contains(body, `<option value="/projects/ecookbook/workspace">`) {
+		t.Error("project names or targets for a new issue")
+	}
+	if !strings.Contains(body, `class="current" aria-current="page" href="/workspace/all"`) {
+		t.Error("the sidebar does not mark the board of all projects")
+	}
+	if _, body := get(t, js, all+"?assignee=none&tracker=1&milestone=2"); strings.Contains(body, `data-id="2"`) || strings.Contains(body, `data-id="4"`) {
+		t.Error("filters")
+	}
+	get(t, js, ts.URL+"/projects/ecookbook/workspace")
+	get(t, js, all)
+	if res, _ := get(t, js, ts.URL+"/workspace"); !strings.HasSuffix(res.Header.Get("Location"), "/workspace/all") {
+		t.Error("the board of all projects is not remembered")
+	}
+
+	// 見えないプロジェクトは、カードにも件数にも出ない
+	anon := newClient(t)
+	if _, body := get(t, anon, all); strings.Contains(body, "OnlineStore") || strings.Contains(body, `data-id="4"`) {
+		t.Error("anonymous sees a private project")
+	}
+	if n := count(anon, "2"); n != -1 {
+		t.Errorf("anonymous got the count of a private project: %d", n)
+	}
+
+	// 件数は、ボードに出る未完了のチケットの数（子プロジェクトを含む）と同じで、変えると変わる
+	var want int
+	if err := d.Get(ctx, &want, `SELECT COUNT(*) FROM issues JOIN issue_statuses s ON s.id = status_id WHERE project_id = 2 AND NOT s.is_closed`); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(js, "2"); n != want {
+		t.Errorf("count: %d, want %d", n, want)
+	}
+	before, total := count(js, "1"), count(js, "all")
+	token := kanbanTokenRe.FindStringSubmatch(body)[1]
+	code, r := workspaceCall(t, js, "POST", ts.URL+"/projects/ecookbook/workspace", token, url.Values{"subject": {"from all"}, "status_id": {"1"}, "board": {"0"}})
+	if code != 201 || !strings.Contains(r.Card, `<div class="kanban-card-project">eCookbook</div>`) {
+		t.Fatalf("create: %d %+v", code, r)
+	}
+	if a, b := count(js, "1"), count(js, "all"); a != before+1 || b != total+1 {
+		t.Errorf("counts after adding: %d %d, were %d %d", a, b, before, total)
+	}
+
+	// 終了したプロジェクトのチケットは横断ボードに出さない
+	if _, err := d.Exec(ctx, `UPDATE projects SET status = 5 WHERE id = 2`); err != nil {
+		t.Fatal(err)
+	}
+	if _, body := get(t, js, all); strings.Contains(body, `data-id="4"`) || !strings.Contains(body, `<li class="closed" data-name="OnlineStore">`) {
+		t.Error("closed project")
+	}
+}
+
 func TestWorkspaceUpdate(t *testing.T) {
 	ts, d := newFixtureServer(t)
 	ctx := context.Background()
@@ -226,6 +304,10 @@ func TestWorkspaceCreate(t *testing.T) {
 	}
 	if code, r := workspaceCall(t, js, "POST", u, token, url.Values{"subject": {" "}, "status_id": {"1"}}); code != 422 || len(r.Errors) != 1 {
 		t.Errorf("blank subject: %d %+v", code, r)
+	}
+	// 使えないステータスの列には作らない
+	if code, r := workspaceCall(t, js, "POST", u, token, url.Values{"subject": {"x"}, "status_id": {"99"}}); code != 422 || len(r.Errors) != 1 {
+		t.Errorf("unusable status: %d %+v", code, r)
 	}
 	if _, err := d.Exec(context.Background(), `DELETE FROM role_permissions WHERE permission = 'add_issues'`); err != nil {
 		t.Fatal(err)
