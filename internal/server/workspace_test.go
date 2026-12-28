@@ -6,6 +6,7 @@ package server_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -200,6 +201,101 @@ func TestWorkspaceAll(t *testing.T) {
 	}
 	if _, body := get(t, js, all); strings.Contains(body, `data-id="4"`) || !strings.Contains(body, `<li class="closed" data-name="OnlineStore">`) {
 		t.Error("closed project")
+	}
+}
+
+func TestWorkspaceViews(t *testing.T) {
+	ts, d := newFixtureServer(t)
+	ctx := context.Background()
+	js, anon := login(t, ts, "jsmith", "jsmith"), newClient(t)
+	all, one := ts.URL+"/workspace/all", ts.URL+"/projects/ecookbook/workspace"
+	page := func(cl *http.Client, u string, want ...string) string {
+		t.Helper()
+		res, body := get(t, cl, u)
+		if res.StatusCode != 200 || !strings.Contains(body, `id="ws-view"`) && !strings.Contains(body, `class="ws-view`) {
+			t.Fatalf("%s: %d", u, res.StatusCode)
+		}
+		for _, w := range want {
+			if !strings.Contains(body, w) {
+				t.Errorf("%s: no %q", u, w)
+			}
+		}
+		return body
+	}
+	row := func(id string) string { return ` data-id="` + id + `">` }
+
+	// 一覧: 初期値は未完了。絞り込みと並べ替え
+	if b := page(js, all+"/list", row("1"), row("4"), "OnlineStore", `aria-sort="descending"`); strings.Contains(b, row("8")) {
+		t.Error("the list shows closed issues by default")
+	}
+	if b := page(js, one+"/list?status=closed", row("8")); strings.Contains(b, row("1")) || strings.Contains(b, row("4")) {
+		t.Error("closed issues of the project")
+	}
+	if b := page(js, one+"/list?q=recipe&status=all", row("1"), `value="recipe"`); strings.Contains(b, row("2")) {
+		t.Error("narrowing by subject")
+	}
+	if b := page(js, one+"/list?order=id:asc"); strings.Index(b, row("1")) > strings.Index(b, row("7")) {
+		t.Error("ascending order")
+	}
+	if b := page(js, one+"/list?order=id:desc"); strings.Index(b, row("1")) < strings.Index(b, row("7")) {
+		t.Error("descending order")
+	}
+	page(js, one+"/list?order=x:y&status=x&milestone=99999&page=99")
+	// 終了したマイルストーンでも絞れる
+	if b := page(js, one+"/list?status=all&milestone=1", `<option value="1" selected>`); strings.Contains(b, row("1")) {
+		t.Error("closed milestone")
+	}
+
+	// マイルストーンの件数は、同じ条件の一覧と同じ
+	var total, closed int
+	if err := d.Get(ctx, &total, `SELECT COUNT(*) FROM issues WHERE fixed_version_id = 2`); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Get(ctx, &closed, `SELECT COUNT(*) FROM issues JOIN issue_statuses s ON s.id = status_id WHERE fixed_version_id = 2 AND s.is_closed`); err != nil {
+		t.Fatal(err)
+	}
+	page(js, one+"/milestones", fmt.Sprintf(`milestone=2">%d / %d</a>`, closed, total), row("2"), `href="/projects/ecookbook/versions/new"`)
+	page(js, all+"/milestones", "OnlineStore")
+
+	page(js, all+"/overview", row("1"), "/workspace/all/list?status=1")
+	page(js, one+"/overview", row("1"))
+
+	// 文書: Wiki の木と本文。リンクは変えず、画面の側で文書へ移る
+	page(js, one+"/docs", "CookBook documentation", `href="/projects/ecookbook/workspace/docs/Another_page"`, `class="current" aria-current="page"`)
+	page(js, one+"/docs/Another_page", "/projects/ecookbook/wiki/Another_page/edit")
+	if res, _ := get(t, js, one+"/docs/No_such_page"); res.StatusCode != 404 {
+		t.Errorf("missing document: %d", res.StatusCode)
+	}
+
+	// 検索: 番号はチケットを開く。子プロジェクトも探す
+	page(js, all+"/search?q=recipe", "/issues/1", `class="highlight`)
+	page(js, one+"/search")
+	if res, _ := get(t, js, one+"/search?q=%231"); !strings.HasSuffix(res.Header.Get("Location"), "/projects/ecookbook/workspace?issue=1") {
+		t.Errorf("number: %d %s", res.StatusCode, res.Header.Get("Location"))
+	}
+
+	// 見えないものは、どの画面にも出ない
+	for _, v := range []string{"/list?status=all", "/milestones", "/overview", "/search?q=project"} {
+		if b := page(anon, all+v); strings.Contains(b, "OnlineStore") && v != "/milestones" || strings.Contains(b, row("4")) || strings.Contains(b, `href="/issues/4"`) {
+			t.Errorf("%s: anonymous sees a private project", v)
+		}
+	}
+	if res, _ := get(t, anon, all+"/search?q=4"); res.StatusCode != 200 {
+		t.Errorf("number of an invisible issue: %d", res.StatusCode)
+	}
+	for _, v := range []string{"/list", "/milestones", "/overview", "/search", "/docs"} {
+		if _, b := get(t, anon, ts.URL+"/projects/onlinestore/workspace"+v); strings.Contains(b, "ws-shell") {
+			t.Errorf("%s: anonymous opened a private project", v)
+		}
+	}
+	if _, err := d.Exec(ctx, `DELETE FROM role_permissions WHERE permission = 'view_wiki_pages'`); err != nil {
+		t.Fatal(err)
+	}
+	if res, _ := get(t, js, one+"/docs/Another_page"); res.StatusCode != 302 || !strings.HasSuffix(res.Header.Get("Location"), "/ecookbook/workspace") {
+		t.Errorf("documents without the permission: %d", res.StatusCode)
+	}
+	if b := page(js, one+"/list"); strings.Contains(b, "/workspace/docs") {
+		t.Error("the tab of documents without the permission")
 	}
 }
 

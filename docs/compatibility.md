@@ -88,7 +88,8 @@ buropher implements the new features of Redmine 7.0, with the same pages and set
   custom queries as the issue list. Off by default; enable the *Board* module in the project settings.
 - **Workspace**: a second UI over the same data, at `/projects/<id>/workspace` and, for all visible projects on one
   board, `/workspace/all` (`/workspace` opens the last one). It has a sidebar with the project tree and the number
-  of open issues, a board and a panel in which an issue is edited in place. With CommonMark, the
+  of open issues, and tabs for the board, a sortable list, milestones, documents (the wiki, read-only here) and an overview; the
+  search covers issues and wiki pages. An issue opens in a panel on any of them and is edited in place. With CommonMark, the
   `#`/`##` headings of the description are shown as separate sections and `- [ ]` items can be ticked; only the
   description text is stored. Links are on the "My account" page and the board. It replaces the home page only
   for users who choose so (kept in the user's preferences; no schema change).

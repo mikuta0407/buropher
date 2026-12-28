@@ -1,0 +1,4 @@
+<ul>
+{{range $d := .docs}}<li><a href="{{url_path $d.URL}}"{{if $d.Current}} class="current" aria-current="page"{{end}}>{{$d.Title}}</a>{{if $d.Children}}{{partial "workspace/docs" (dict "docs" $d.Children)}}{{end}}</li>
+{{end}}
+</ul>

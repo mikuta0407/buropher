@@ -1,0 +1,30 @@
+{{/* buropher 拡張: ワークスペースの一覧 */}}
+{{partial "workspace/bar" (dict "Title" .Title "Nav" .Nav "Path" (printf "%s/list" .Path) "Filters" .Filters "Filtered" .Filtered "Narrow" false "Text" .Text "Order" .Order)}}
+<div class="ws-view" id="ws-view">
+{{if .Rows}}
+<p class="ws-total">{{.Pages.FirstItem}}–{{.Pages.LastItem}} / {{.Pages.ItemCount}}</p>
+<table class="ws-table">
+  <thead><tr>
+    {{range .Columns}}<th scope="col"{{if .Aria}} aria-sort="{{.Aria}}"{{end}}><a href="{{url_path .URL}}">{{.Label}}</a></th>{{end}}
+  </tr></thead>
+  <tbody>
+  {{range $r := .Rows}}
+  <tr class="{{$r.CSS}}" data-id="{{$r.ID}}">
+    <td class="ws-row-id">{{$r.ID}}</td>
+    <td class="ws-cell-subject"><a href="{{url_path (printf "/issues/%d" $r.ID)}}">{{$r.Subject}}</a>{{if $.All}} <span class="ws-row-project">{{$r.Project}}</span>{{end}}</td>
+    <td><span class="ws-status">{{$r.Status}}</span></td>
+    <td class="ws-prio">{{$r.Prio}}</td>
+    <td>{{$r.Assignee}}</td>
+    <td>{{$r.Version}}</td>
+    <td class="ws-due">{{$r.Due}}</td>
+    <td class="ws-date">{{$r.Date}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+{{partial "workspace/pages" (dict "prev" .PrevURL "next" .NextURL)}}
+{{else}}
+<p class="ws-none">{{l "label_no_data"}}</p>
+{{end}}
+</div>
+{{if .All}}{{html_title .ViewLabel .Title}}{{else}}{{html_title .ViewLabel}}{{end}}

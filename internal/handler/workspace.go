@@ -50,6 +50,7 @@ func (a *App) routesWorkspace(r Router) {
 	a.Handle(r, http.MethodPost, "/workspace/default", WorkspaceController, "default", a.WorkspaceDefault, RequireLogin())
 	a.Handle(r, http.MethodGet, "/projects/{project_id}/workspace", WorkspaceController, "board", a.WorkspaceBoard, project)
 	a.Handle(r, http.MethodPost, "/projects/{project_id}/workspace", WorkspaceController, "create", a.WorkspaceCreate, project)
+	a.routesWorkspaceViews(r, project)
 	a.Handle(r, http.MethodGet, "/issues/{id}/workspace", WorkspaceController, "issue", a.WorkspaceIssue, Before(a.findIssue))
 	a.Handle(r, http.MethodPut, "/issues/{id}/workspace", WorkspaceController, "update", a.WorkspaceUpdate, Before(a.findIssue))
 }
@@ -85,10 +86,23 @@ type workspaceNav struct {
 	Count    int64
 	Projects []*workspaceProject
 	Total    int // プロジェクトの数（多いときだけ、名前で絞る欄を出す）
+	Tabs     []workspaceTab
+	Suffix   string // プロジェクトを移っても同じ画面を開くための、URL の後ろの部分
+	// 検索
+	SearchURL, Question string
 	// 元の画面へのリンク
+	Original       string
 	Path           string // プロジェクトの URL。横断ボードなら空
 	Wiki, Settings bool
 	Home           bool
+}
+
+// AllSuffix は「すべてのプロジェクト」の URL の後ろの部分（文書はプロジェクトごとにしか無い）。
+func (n *workspaceNav) AllSuffix() string {
+	if n.Suffix == "/docs" {
+		return ""
+	}
+	return n.Suffix
 }
 
 // newWorkspaceNav はプロジェクトの木と未完了の件数を作る。子プロジェクトのチケットも出す設定なら、親の件数に子の分を含める。
@@ -269,7 +283,14 @@ type workspaceOption struct {
 
 type workspaceFilter struct {
 	Name, Label string
+	Default     string // 選んでいないときの表示。空なら「すべて」
 	Options     []workspaceOption
+}
+
+func workspaceFiltered(fs []*workspaceFilter) bool {
+	return slices.ContainsFunc(fs, func(f *workspaceFilter) bool {
+		return slices.ContainsFunc(f.Options, func(o workspaceOption) bool { return o.Selected })
+	})
 }
 
 // workspaceFilters は絞り込みの選択肢を作り、選ばれている値をクエリに入れる。
@@ -298,6 +319,20 @@ func (a *App) workspaceFilters(c *Req, q *query.Query, l *issueLookup, blank *is
 	assignee = append(assignee, workspaceOption{Value: "none", Label: c.L("buropher.workspace.label_unassigned")})
 	add("assignee", "assigned_to_id", c.L("field_assigned_to"), assignee)
 
+	// 終了したマイルストーンも、選ばれているときは選択肢に出す
+	milestones := func(vs []workspaceOption) error {
+		cur := c.Params().String("milestone")
+		if id, err := strconv.ParseInt(cur, 10, 64); err == nil && !slices.ContainsFunc(vs, func(o workspaceOption) bool { return o.Value == cur }) {
+			if v := l.version(&id); v != nil && l.versionVisible(v) {
+				vs = append(vs, workspaceOption{Value: cur, Label: v.Name})
+			}
+		}
+		if len(vs) > 0 {
+			add("milestone", "fixed_version_id", c.L("buropher.workspace.label_milestone"),
+				append([]workspaceOption{{Value: "none", Label: c.L("buropher.workspace.label_no_milestone")}}, vs...))
+		}
+		return l.err
+	}
 	trackers, err := a.kanbanTrackers(c)
 	if err != nil {
 		return nil, err
@@ -318,15 +353,13 @@ func (a *App) workspaceFilters(c *Req, q *query.Query, l *issueLookup, blank *is
 		if err != nil {
 			return nil, err
 		}
-		if len(vs) > 0 {
-			repository.SortVersions(vs)
-			opts := []workspaceOption{{Value: "none", Label: c.L("buropher.workspace.label_no_milestone")}}
-			for _, v := range vs {
-				opts = append(opts, workspaceOption{Value: strconv.FormatInt(v.ID, 10), Label: v.ProjectName + " - " + v.Name})
-			}
-			add("milestone", "fixed_version_id", c.L("buropher.workspace.label_milestone"), opts)
+		repository.SortVersions(vs)
+		var opts []workspaceOption
+		for _, v := range vs {
+			opts = append(opts, workspaceOption{Value: strconv.FormatInt(v.ID, 10), Label: v.ProjectName + " - " + v.Name})
 		}
-		return out, nil
+		err = milestones(opts)
+		return out, err
 	}
 	if blank == nil {
 		if blank, err = l.issuesEnv().NewBlank(ctx); err != nil {
@@ -340,14 +373,12 @@ func (a *App) workspaceFilters(c *Req, q *query.Query, l *issueLookup, blank *is
 	if err != nil {
 		return nil, err
 	}
-	if len(versions) > 0 {
-		opts := []workspaceOption{{Value: "none", Label: c.L("buropher.workspace.label_no_milestone")}}
-		for _, v := range versions {
-			opts = append(opts, workspaceOption{Value: strconv.FormatInt(v.ID, 10), Label: v.Name})
-		}
-		add("milestone", "fixed_version_id", c.L("buropher.workspace.label_milestone"), opts)
+	var opts []workspaceOption
+	for _, v := range versions {
+		opts = append(opts, workspaceOption{Value: strconv.FormatInt(v.ID, 10), Label: v.Name})
 	}
-	return out, nil
+	err = milestones(opts)
+	return out, err
 }
 
 // workspaceAddable は「＋」を出す列と、横断ボードでの追加先のプロジェクト。横断ボードでは、使えるステータスが
@@ -378,26 +409,19 @@ func (a *App) workspaceAddable(c *Req, env *issues.Env, blank *issues.Issue, ps 
 // WorkspaceBoard はボード（GET /projects/:project_id/workspace）。?issue=<id> なら横に詳細を開いた状態で出す。
 // GET /workspace/all なら、見える全てのプロジェクトのチケットを 1 つのボードに出す。
 func (a *App) WorkspaceBoard(c *Req) {
-	q, _, err := a.kanbanQuery(c)
+	q, err := a.workspaceQuery(c)
 	if err != nil {
-		switch {
-		case errors.Is(err, query.ErrNotFound):
-			c.Render404("")
-		case errors.Is(err, query.ErrUnauthorized):
-			c.DenyAccess()
-		default:
-			a.serverError(c, err)
-		}
+		a.workspaceQueryFailed(c, err)
 		return
 	}
 	l := a.newIssueLookup(c)
 	env := l.issuesEnv()
 	var blank *issues.Issue
-	if c.Project == nil {
-		q.Filters.Set("project.status", query.Filter{Operator: "=", Values: []string{strconv.Itoa(domain.ProjectStatusActive)}})
-	} else if blank, err = a.workspaceBlank(c, env); err != nil {
-		a.internalError(c, "new issue", err)
-		return
+	if c.Project != nil {
+		if blank, err = a.workspaceBlank(c, env); err != nil {
+			a.internalError(c, "new issue", err)
+			return
+		}
 	}
 	filters, err := a.workspaceFilters(c, q, l, blank)
 	if err != nil {
@@ -419,33 +443,18 @@ func (a *App) WorkspaceBoard(c *Req) {
 		a.internalError(c, "allowed statuses", err)
 		return
 	}
-	nav, err := a.newWorkspaceNav(c, projects)
-	if err != nil {
-		a.internalError(c, "workspace projects", err)
-		return
-	}
-	if err := a.rememberWorkspaceProject(c); err != nil {
-		a.internalError(c, "workspace preference", err)
-		return
-	}
-	filtered := slices.ContainsFunc(filters, func(f *workspaceFilter) bool {
-		return slices.ContainsFunc(f.Options, func(o workspaceOption) bool { return o.Selected })
-	})
-	title, path, board := c.L("label_project_all"), "/workspace/all", int64(0)
+	board := int64(0)
 	if c.Project != nil {
-		title, path, board = c.Project.Name, nav.Path+"/workspace", c.Project.ID
+		board = c.Project.ID
 	}
-	c.Render("workspace/board", map[string]any{
-		"Title":    title,
-		"Path":     path,
+	a.renderWorkspace(c, "board", issuesPath(c.Project), projects, map[string]any{
 		"BoardID":  board,
-		"Nav":      nav,
 		"Targets":  targets,
 		"Columns":  cols,
 		"Addable":  addable,
 		"Filters":  filters,
-		"Filtered": filtered,
-	}, RenderOptions{Layout: "workspace"})
+		"Filtered": workspaceFiltered(filters),
+	})
 }
 
 // ---------------------------------------------------------------- 詳細

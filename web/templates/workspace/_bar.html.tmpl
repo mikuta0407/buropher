@@ -1,0 +1,22 @@
+<header class="ws-bar">
+  <button type="button" class="ws-icon" id="ws-menu" aria-controls="ws-side" aria-expanded="false" aria-label="{{l "buropher.workspace.label_menu"}}">{{sprite_icon "list"}}</button>
+  <h1>{{.Title}}</h1>
+  <nav class="ws-tabs" aria-label="{{l "buropher.workspace.label"}}">
+    {{range .Nav.Tabs}}<a href="{{url_path .URL}}"{{if .Current}} class="current" aria-current="page"{{end}}>{{.Label}}</a>{{end}}
+  </nav>
+  {{if .Filters}}
+  <form class="ws-filters" id="ws-filters" method="get" action="{{url_path .Path}}">
+    {{if .Narrow}}<input type="search" id="ws-text" aria-label="{{l "buropher.workspace.label_narrow"}}" placeholder="{{l "buropher.workspace.label_narrow"}}">
+    {{else}}<input type="search" name="q" value="{{.Text}}" aria-label="{{l "buropher.workspace.label_narrow_subject"}}" placeholder="{{l "buropher.workspace.label_narrow_subject"}}">{{end}}
+    {{if .Order}}<input type="hidden" name="order" value="{{.Order}}">{{end}}
+    {{range $f := .Filters}}
+    <select name="{{$f.Name}}" aria-label="{{$f.Label}}">
+      <option value="">{{$f.Label}}: {{if $f.Default}}{{$f.Default}}{{else}}{{l "label_all"}}{{end}}</option>
+      {{range $f.Options}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}
+    </select>
+    {{end}}
+    <noscript><button type="submit">{{l "button_apply"}}</button></noscript>
+    {{if .Filtered}}<a href="{{url_path .Path}}">{{l "button_clear"}}</a>{{end}}
+  </form>
+  {{end}}
+</header>

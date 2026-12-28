@@ -1,0 +1,11 @@
+{{$m := .m}}<section class="ws-card ws-milestone">
+  <h2><a href="{{url_path $m.URL}}">{{$m.Name}}</a>{{if $m.Project}} <small>{{$m.Project}}</small>{{end}}{{if $m.Status}} <span class="ws-status">{{$m.Status}}</span>{{end}}</h2>
+  <p class="ws-milestone-meta">
+    {{if $m.Date}}<span class="{{if $m.Overdue}}ws-late{{end}}">{{l "field_due_date"}}: {{$m.Date}}</span>{{end}}
+    <a href="{{url_path $m.ListURL}}">{{$m.Closed}} / {{$m.Total}}</a>
+  </p>
+  <progress max="100" value="{{$m.Percent}}" aria-label="{{$m.Name}}: {{$m.Percent}}%"></progress>
+  {{if $m.Description}}<p>{{$m.Description}}</p>{{end}}
+  {{if $m.Rows}}{{partial "workspace/rows" (dict "rows" $m.Rows "project" .all "date" "")}}{{end}}
+  {{if and $m.Rows (gt $m.More 0)}}<p class="ws-more"><a href="{{url_path $m.ListURL}}">{{l "buropher.workspace.label_more" (hash "count" $m.More)}}</a></p>{{end}}
+</section>

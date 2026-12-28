@@ -1,0 +1,4 @@
+{{if or .prev .next}}<p class="ws-pages">
+  {{if .prev}}<a href="{{url_path .prev}}">« {{l "label_previous"}}</a>{{end}}
+  {{if .next}}<a href="{{url_path .next}}">{{l "label_next"}} »</a>{{end}}
+</p>{{end}}

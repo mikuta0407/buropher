@@ -1,0 +1,26 @@
+{{/* buropher 拡張: ワークスペースの概要 */}}
+{{partial "workspace/bar" (dict "Title" .Title "Nav" .Nav)}}
+<div class="ws-view" id="ws-view">
+<div class="ws-cards">
+  <section class="ws-card">
+    <h2>{{l "field_status"}}</h2>
+    <p class="ws-milestone-meta">{{l "label_open_issues_plural"}} <strong>{{.Open}}</strong> · {{l "buropher.workspace.label_closed"}} <strong>{{.Closed}}</strong></p>
+    {{partial "workspace/bars" (dict "bars" .Statuses)}}
+  </section>
+  <section class="ws-card">
+    <h2>{{l "buropher.workspace.label_by_priority"}}</h2>
+    {{if .Priorities}}{{partial "workspace/bars" (dict "bars" .Priorities)}}{{else}}<p class="ws-none">{{l "label_no_data"}}</p>{{end}}
+  </section>
+  {{if .Milestones}}<section class="ws-card">
+    <h2><a href="{{url_path (printf "%s/milestones" .Path)}}">{{l "buropher.workspace.label_milestones"}}</a></h2>
+    {{range $m := .Milestones}}<p class="ws-mini"><a href="{{url_path $m.ListURL}}">{{$m.Name}}</a>{{if $m.Project}} <small>{{$m.Project}}</small>{{end}} <span class="{{if $m.Overdue}}ws-late{{end}}">{{$m.Date}}</span> <span>{{$m.Closed}} / {{$m.Total}}</span>
+    <progress max="100" value="{{$m.Percent}}" aria-label="{{$m.Name}}: {{$m.Percent}}%"></progress></p>{{end}}
+  </section>{{end}}
+</div>
+<div class="ws-cards ws-wide">
+  {{if .Due}}<section class="ws-card"><h2>{{l "buropher.workspace.label_due"}}</h2>{{partial "workspace/rows" (dict "rows" .Due "project" .All "date" "due")}}</section>{{end}}
+  {{if .Stale}}<section class="ws-card"><h2>{{l "buropher.workspace.label_stale"}}</h2>{{partial "workspace/rows" (dict "rows" .Stale "project" .All "date" "updated")}}</section>{{end}}
+  <section class="ws-card"><h2>{{l "buropher.workspace.label_recent"}}</h2>{{if .Recent}}{{partial "workspace/rows" (dict "rows" .Recent "project" .All "date" "updated")}}{{else}}<p class="ws-none">{{l "label_no_data"}}</p>{{end}}</section>
+</div>
+</div>
+{{if .All}}{{html_title .ViewLabel .Title}}{{else}}{{html_title .ViewLabel}}{{end}}

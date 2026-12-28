@@ -1,0 +1,13 @@
+{{/* buropher 拡張: ワークスペースのマイルストーン */}}
+{{partial "workspace/bar" (dict "Title" .Title "Nav" .Nav)}}
+<div class="ws-view" id="ws-view">
+{{if or .NewURL .None}}<p class="ws-actions">
+  {{if .NewURL}}<a href="{{url_path .NewURL}}" class="ws-original">＋ {{l "buropher.workspace.label_new_milestone"}}</a>{{end}}
+  {{if .None}}<a href="{{url_path .NoneURL}}">{{l "buropher.workspace.label_no_milestone"}}: {{.None}}</a>{{end}}
+</p>{{end}}
+{{range $m := .Open}}{{partial "workspace/milestone" (dict "m" $m "all" $.All)}}{{else}}<p class="ws-none">{{l "buropher.workspace.text_no_milestones"}}</p>{{end}}
+{{if .Done}}<details class="ws-done"><summary>{{l "buropher.workspace.label_done_milestones"}} ({{len .Done}})</summary>
+{{range $m := .Done}}{{partial "workspace/milestone" (dict "m" $m "all" $.All)}}{{end}}
+</details>{{end}}
+</div>
+{{if .All}}{{html_title .ViewLabel .Title}}{{else}}{{html_title .ViewLabel}}{{end}}

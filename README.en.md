@@ -8,7 +8,7 @@ binary (`buropher`).
 
 - Looks and behaves like Redmine 7.0.4: same screens, standard features and REST API
 - Its own database schema (SQLite / PostgreSQL); existing Redmine instances migrate via export → import
-- Extras: kanban board, workspace (a second UI that puts the project list, a board for one or all projects and an issue panel you edit in place on one screen), improved LDAP authentication, OIDC SSO (Microsoft Entra ID and others), Discord DM notifications
+- Extras: kanban board, workspace (a second UI that puts the project list, a board, a list, milestones and documents for one or all projects and an issue panel you edit in place on one screen), improved LDAP authentication, OIDC SSO (Microsoft Entra ID and others), Discord DM notifications
 - Redmine plugins are not supported
 
 ## Quick start

@@ -1,0 +1,22 @@
+{{/* buropher 拡張: ワークスペースの文書（Wiki） */}}
+{{partial "workspace/bar" (dict "Title" .Title "Nav" .Nav)}}
+<div class="ws-view ws-docs" id="ws-view">
+{{if .Docs}}<nav class="ws-doc-tree" aria-label="{{l "buropher.workspace.label_docs"}}">{{partial "workspace/docs" (dict "docs" .Docs)}}</nav>{{end}}
+<article class="ws-doc">
+{{if .Page}}
+  <header>
+    <h2>{{.Page.PrettyTitle}}</h2>
+    {{if .Editable}}<a href="{{url_path (printf "%s/edit" (wiki_page_path current_project .Page.Title))}}" class="ws-original">{{l "button_edit"}}</a>{{end}}
+  </header>
+  {{if .Content}}
+  <div class="wiki">{{textilizable .Content.Text (hash "object" .Object "attachments" (ref_attachments .Attachments))}}</div>
+  {{end}}
+  {{if .Attachments}}<h3>{{l "label_attachment_plural"}}</h3><ul>{{range .Attachments}}<li><a href="{{url_path (printf "/attachments/%d" .ID)}}">{{.Filename}}</a></li>{{end}}</ul>{{end}}
+  {{if .Content}}<p class="ws-doc-info">{{if .Author}}{{user_name .Author}}, {{end}}{{format_time .Content.UpdatedOn}}</p>{{end}}
+{{else}}
+  <p class="ws-none">{{if .Docs}}{{l "buropher.workspace.text_choose_doc"}}{{else}}{{l "buropher.workspace.text_no_docs"}}{{end}}</p>
+  {{if and .CanEdit (not .Docs)}}<p><a href="{{url_path .WikiURL}}" class="ws-original">＋ {{l "label_wiki_page_new"}}</a></p>{{end}}
+{{end}}
+</article>
+</div>
+{{if .Page}}{{html_title .Page.PrettyTitle}}{{else}}{{html_title .ViewLabel}}{{end}}

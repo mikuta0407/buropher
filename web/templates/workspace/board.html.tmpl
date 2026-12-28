@@ -1,22 +1,7 @@
 {{/* buropher 拡張: ワークスペースのボード */}}
-<header class="ws-bar">
-  <button type="button" class="ws-icon" id="ws-menu" aria-controls="ws-side" aria-expanded="false" aria-label="{{l "buropher.workspace.label_menu"}}">{{sprite_icon "list"}}</button>
-  <h1>{{.Title}}</h1>
-  <form class="ws-filters" id="ws-filters" method="get" action="{{url_path .Path}}">
-    <input type="search" id="ws-text" aria-label="{{l "buropher.workspace.label_narrow"}}" placeholder="{{l "buropher.workspace.label_narrow"}}">
-    {{range $f := .Filters}}
-    <select name="{{$f.Name}}" aria-label="{{$f.Label}}">
-      <option value="">{{$f.Label}}: {{l "label_all"}}</option>
-      {{range $f.Options}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}
-    </select>
-    {{end}}
-    <noscript><button type="submit">{{l "button_apply"}}</button></noscript>
-    {{if .Filtered}}<a href="{{url_path .Path}}">{{l "button_clear"}}</a>{{end}}
-  </form>
-</header>
-<div id="kanban-message" role="status" aria-live="polite"></div>
+{{partial "workspace/bar" (dict "Title" .Title "Nav" .Nav "Path" .Path "Filters" .Filters "Filtered" .Filtered "Narrow" true)}}
 {{if .Columns}}
-<div id="kanban" class="kanban-board" data-board="{{.BoardID}}" data-error="{{l "buropher.kanban.error_failed"}}" data-create="{{url_path .Path}}" data-issues="{{url_path "/issues/"}}">
+<div id="kanban" class="kanban-board" data-board="{{.BoardID}}" data-error="{{l "buropher.kanban.error_failed"}}" data-create="{{url_path .Path}}">
 {{range $col := .Columns}}
   <section class="kanban-column{{if $col.Closed}} closed{{end}}" data-status="{{$col.ID}}" aria-label="{{$col.Name}}">
     <h2><span class="kanban-column-name">{{$col.Name}}</span> <span class="kanban-count">{{$col.Count}}</span>
@@ -39,5 +24,4 @@
 {{else}}
 <p class="ws-none">{{l "buropher.kanban.text_no_columns"}}</p>
 {{end}}
-<aside class="ws-panel" id="ws-panel" hidden tabindex="-1" aria-label="{{l "buropher.workspace.label_detail"}}" data-discard="{{l "text_warn_on_leaving_unsaved"}}" data-failed="{{l "buropher.workspace.error_failed"}}" data-reloaded="{{l "buropher.workspace.error_reloaded"}}" data-copied="{{l "buropher.workspace.text_copied"}}" data-gone="{{l "buropher.workspace.text_gone"}}"></aside>
-{{html_title (l "project_module_kanban") .Title}}
+{{if .All}}{{html_title .ViewLabel .Title}}{{else}}{{html_title .ViewLabel}}{{end}}

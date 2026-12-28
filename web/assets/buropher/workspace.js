@@ -8,6 +8,7 @@
     var panel = document.getElementById('ws-panel');
     var board = document.getElementById('kanban');
     var message = document.getElementById('kanban-message');
+    var main = document.getElementById('ws-main');
     var side = document.getElementById('ws-side');
     var opener = null; // 詳細を閉じたときにフォーカスを戻す要素
     var seq = 0; // 後から開いたものだけを表示する
@@ -47,12 +48,12 @@
 
     // ---- カード
 
-    function cardOf(id) { return board && board.querySelector('.kanban-card[data-id="' + id + '"]'); }
+    // ボードのカード、または他の画面の行
+    function cardOf(id) { return main.querySelector('[data-id="' + id + '"]'); }
 
     function markSelected() {
-      if (!board) return;
       var id = current();
-      board.querySelectorAll('.kanban-card').forEach(function (c) { c.classList.toggle('selected', c.dataset.id === id); });
+      main.querySelectorAll('.kanban-card, #ws-view [data-id]').forEach(function (c) { c.classList.toggle('selected', c.dataset.id === id); });
     }
 
     function putCard(html, id) {
@@ -60,6 +61,25 @@
       narrow();
       markSelected();
       recount();
+      refresh();
+    }
+
+    // ボード以外の画面は、チケットを変えたら中身を読み直す（並びや件数も変わるため）
+    var refreshing = 0;
+    function refresh() {
+      var n = ++refreshing;
+      if (!document.getElementById('ws-view')) return;
+      var u = new URL(location.href);
+      u.searchParams.delete('issue');
+      fetch(u, { credentials: 'same-origin' }).then(function (res) { return res.ok ? res.text() : ''; }).then(function (html) {
+        var fresh = html && new DOMParser().parseFromString(html, 'text/html').getElementById('ws-view');
+        if (!fresh || n !== refreshing) return;
+        var old = document.getElementById('ws-view');
+        var top = old.scrollTop;
+        old.replaceWith(document.adoptNode(fresh));
+        fresh.scrollTop = top;
+        markSelected();
+      }).catch(function () { /* 次に開いたときに合う */ });
     }
 
     // ---- 詳細
@@ -115,7 +135,7 @@
       var n = ++seq;
       if (panel.hidden) opener = document.activeElement;
       panel.classList.add('loading');
-      request((board ? board.dataset.issues : '/issues/').replace(/\/$/, '') + '/' + id + '/workspace', 'GET').then(function (data) {
+      request(panel.dataset.issues.replace(/\/$/, '') + '/' + id + '/workspace', 'GET').then(function (data) {
         if (n !== seq) return;
         panel.hidden = false;
         render(data.panel);
@@ -161,6 +181,7 @@
           if (data.gone) {
             cardOf(id)?.remove();
             recount();
+            refresh();
             if (current() === id) { panel.replaceChildren(); panel.hidden = true; history.pushState({}, '', pageURL(null)); }
             notify('notice', panel.dataset.gone);
             return data;
@@ -257,14 +278,23 @@
 
     // ---- チケットへのリンクとカード
 
-    var issuePath = new RegExp('^' + (board ? new URL(board.dataset.issues, location.href).pathname : '/issues/').replace(/\/?$/, '/') + '(\\d+)$');
+    var wikiPath = new RegExp('^(' + new URL(panel.dataset.root, location.href).pathname + '[^/]+)/wiki(?:/([^/]+))?$');
+    var issuePath = new RegExp('^' + new URL(panel.dataset.issues, location.href).pathname.replace(/\/?$/, '/') + '(\\d+)$');
     document.addEventListener('click', function (e) {
       if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       var a = e.target.closest('a[href]');
-      var card = e.target.closest('.kanban-card');
+      var card = e.target.closest('.kanban-card, #ws-view [data-id]');
       if (a) {
         var u = new URL(a.href, location.href);
-        var m = u.origin === location.origin && !a.matches('.ws-original') && !a.target && u.pathname.match(issuePath);
+        if (u.origin !== location.origin || a.matches('.ws-original') || a.target) return;
+        // Wiki へのリンクは、文書の画面で開く（索引や出力などは元の画面）
+        var w = !u.search && u.pathname.match(wikiPath);
+        if (w && !/^(index|date_index|export|new)$|\.(pdf|html|txt)$/.test(w[2] || '')) {
+          e.preventDefault();
+          location.href = w[1] + '/workspace/docs' + (w[2] ? '/' + w[2] : '') + u.hash;
+          return;
+        }
+        var m = u.pathname.match(issuePath);
         if (!m) return;
         e.preventDefault();
         open(m[1]);
@@ -327,16 +357,17 @@
         c.hidden = !words.every(function (w) { return s.includes(w); });
       });
     }
-    text.addEventListener('input', narrow);
+    text?.addEventListener('input', narrow);
     var filters = document.getElementById('ws-filters');
-    filters.addEventListener('submit', function (e) { if (document.activeElement === text) e.preventDefault(); });
-    filters.addEventListener('change', function (e) {
-      if (!e.target.matches('select')) return;
-      filters.querySelectorAll('select').forEach(function (s) { s.disabled = !s.value; });
-      filters.submit();
+    // ボードの題名での絞り込みは、画面の中だけで行う
+    text?.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+    filters?.addEventListener('submit', function () {
+      // 選んでいないものは URL に付けない
+      filters.querySelectorAll('select, input[name]').forEach(function (s) { s.disabled = !s.value; });
     });
+    filters?.addEventListener('change', function (e) { if (e.target.matches('select')) filters.requestSubmit(); });
     window.addEventListener('pageshow', function () {
-      filters.querySelectorAll('select').forEach(function (s) { s.disabled = false; });
+      filters?.querySelectorAll('select, input[name]').forEach(function (s) { s.disabled = false; });
       narrow();
     });
 

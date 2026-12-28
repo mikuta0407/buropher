@@ -1,0 +1,11 @@
+<ul class="ws-rows">
+{{range $r := .rows}}
+  <li class="{{$r.CSS}}" data-id="{{$r.ID}}">
+    <a href="{{url_path (printf "/issues/%d" $r.ID)}}"><span class="ws-row-id">#{{$r.ID}}</span> {{$r.Subject}}</a>
+    <span class="ws-row-meta">{{if and $.project $r.Project}}<span>{{$r.Project}}</span>{{end}}
+      {{if $r.Assignee}}<span>{{$r.Assignee}}</span>{{end}}
+      {{if eq $.date "due"}}<span class="ws-due">{{$r.Due}}</span>{{else if eq $.date "updated"}}<span>{{$r.Date}}</span>{{end}}
+      <span class="ws-status">{{$r.Status}}</span></span>
+  </li>
+{{end}}
+</ul>

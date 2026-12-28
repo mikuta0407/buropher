@@ -1,0 +1,20 @@
+{{/* buropher 拡張: ワークスペースの検索 */}}
+{{partial "workspace/bar" (dict "Title" .Title "Nav" .Nav)}}
+<div class="ws-view" id="ws-view">
+{{if .Searched}}
+<p class="ws-total">{{l "label_result_plural"}} ({{.Count}})</p>
+{{if .Hits}}<ul class="ws-hits">
+{{range $h := .Hits}}
+  <li>
+    <a href="{{url_path $h.URL}}">{{sprite_icon $h.Type}} <span>{{$h.Title}}</span></a>
+    {{if $h.Text}}<p>{{$h.Text}}</p>{{end}}
+    <p class="ws-row-meta">{{if $h.Project}}<span>{{$h.Project}}</span>{{end}}<span>{{$h.Date}}</span></p>
+  </li>
+{{end}}
+</ul>{{else}}<p class="ws-none">{{l "label_no_data"}}</p>{{end}}
+{{partial "workspace/pages" (dict "prev" .PrevURL "next" .NextURL)}}
+{{else}}
+<p class="ws-none">{{l "buropher.workspace.text_search"}}</p>
+{{end}}
+</div>
+{{if .All}}{{html_title .ViewLabel .Title}}{{else}}{{html_title .ViewLabel}}{{end}}

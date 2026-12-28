@@ -1,0 +1,3 @@
+<dl class="ws-bars">
+{{range .bars}}<dt>{{if .URL}}<a href="{{url_path .URL}}">{{.Label}}</a>{{else}}{{.Label}}{{end}}</dt><dd><progress max="100" value="{{.Percent}}" aria-hidden="true"></progress> {{.Count}}</dd>{{end}}
+</dl>
