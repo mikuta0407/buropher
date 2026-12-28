@@ -11,6 +11,17 @@ binary (`buropher`).
 - Extras: kanban board, workspace (a second UI that puts the project list, a board, a list, milestones and documents for one or all projects and an issue panel you edit in place on one screen), improved LDAP authentication, OIDC SSO (Microsoft Entra ID and others), Discord DM notifications
 - Redmine plugins are not supported
 
+## Screenshots
+
+Two UIs over the same data. The Redmine-compatible screens open by default; the workspace is at `/workspace`.
+
+<table>
+<tr><th colspan="2">Redmine-compatible screens</th></tr>
+<tr><td width="50%"><img src="docs/images/classic-issues.en.png" alt="Issue list"></td><td width="50%"><img src="docs/images/classic-issue.en.png" alt="Issue details"></td></tr>
+<tr><th colspan="2">Workspace</th></tr>
+<tr><td><img src="docs/images/workspace-board.en.png" alt="Board of all projects"></td><td><img src="docs/images/workspace-issue.en.png" alt="Issue details opened beside the board and edited in place"></td></tr>
+</table>
+
 ## Quick start
 
 ### Docker

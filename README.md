@@ -13,6 +13,17 @@ Buropher is a Redmine-compatible project management web application written in G
 - 追加機能: ボード（カンバン）、ワークスペース（プロジェクト一覧・全プロジェクト横断のボードと一覧・マイルストーン・文書・その場で編集できる詳細を 1 つにまとめた、もう 1 つの画面）、LDAP 認証の強化、OIDC SSO（Microsoft Entra ID など）、Discord DM 通知
 - Redmine プラグインには非対応
 
+## 画面
+
+同じデータを、2 つの画面で扱えます。最初は Redmine と同じ画面が開き、ワークスペースは `/workspace` で開きます。
+
+<table>
+<tr><th colspan="2">Redmine と同じ画面</th></tr>
+<tr><td width="50%"><img src="docs/images/classic-issues.ja.png" alt="チケットの一覧"></td><td width="50%"><img src="docs/images/classic-issue.ja.png" alt="チケットの詳細"></td></tr>
+<tr><th colspan="2">ワークスペース</th></tr>
+<tr><td><img src="docs/images/workspace-board.ja.png" alt="全プロジェクトをまとめたボード"></td><td><img src="docs/images/workspace-issue.ja.png" alt="ボードの横に開いた、その場で編集できるチケットの詳細"></td></tr>
+</table>
+
 ## ドキュメント / Documentation
 
 - [Installation](docs/install.md) — binary, Docker, systemd, reverse proxy, HTTPS, backups

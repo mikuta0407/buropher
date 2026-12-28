@@ -255,6 +255,7 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 3px; }
 .kanban-card-project { font-size: 0.75rem; color: var(--muted); }
 .kanban-card-priority { padding: 0 7px; border-radius: 9px; background: var(--sunken); }
 .priority-highest .kanban-card-priority, .priority-high2 .kanban-card-priority, .priority-high3 .kanban-card-priority { background: var(--bad-soft); color: var(--bad); }
+.kanban-card-assignee span.avatar { display: none; } /* 画像が無い人の頭文字。名前が隣にある */
 .kanban-card-assignee .avatar { inline-size: 16px; block-size: 16px; border-radius: 50%; vertical-align: middle; }
 .kanban-card-due { margin-inline-start: auto; }
 .kanban-card.overdue .kanban-card-due { color: var(--bad); font-weight: 600; }
